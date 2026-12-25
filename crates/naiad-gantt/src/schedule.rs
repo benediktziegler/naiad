@@ -211,25 +211,20 @@ pub fn is_excluded(
     excludes: &HashSet<&str>,
     weekend: f64,
 ) -> bool {
-    // Formatting is the costly part: only when an include or a date exclude could match.
-    let mut both: Option<(Option<String>, String)> = None;
-    let mut formats = || {
-        both.get_or_insert_with(|| {
-            let manual = dates::format(t, MANUAL_END_FORMAT).unwrap_or_default();
-            let own = js_trim(date_format);
-            let formatted = if own == MANUAL_END_FORMAT {
-                Some(manual.clone())
-            } else {
-                dates::format(t, own)
-            };
-            (formatted, manual)
-        })
-        .clone()
+    // Formatting is the costly part of a walk over many days: only when an include or a date
+    // exclude could match, and without a string for the usual format.
+    let own = js_trim(date_format);
+    let named = |set: &HashSet<&str>| {
+        let mut buffer = [0; 10];
+        let manual = match dates::iso_date_in(t, &mut buffer) {
+            Some(day) => set.contains(day),
+            None => dates::format(t, MANUAL_END_FORMAT).is_some_and(|day| set.contains(&*day)),
+        };
+        manual
+            || own != MANUAL_END_FORMAT
+                && dates::format(t, own).is_some_and(|day| set.contains(&*day))
     };
-    let named = |f: &(Option<String>, String), set: &HashSet<&str>| {
-        f.0.as_deref().is_some_and(|f| set.contains(f)) || set.contains(f.1.as_str())
-    };
-    if !includes.is_empty() && named(&formats(), includes) {
+    if !includes.is_empty() && named(includes) {
         return false;
     }
     let iso = dates::iso_weekday(t);
@@ -246,7 +241,7 @@ pub fn is_excluded(
         || excludes
             .iter()
             .any(|e| *e != "weekends" && !DAY_NAMES.contains(e));
-    dated && named(&formats(), excludes)
+    dated && named(excludes)
 }
 
 /// The weekday names, lower case, from Sunday.
