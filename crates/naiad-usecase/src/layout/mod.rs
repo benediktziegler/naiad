@@ -963,7 +963,7 @@ fn layout_graph(
             height: v.height,
             parent: v.parent.clone(),
             span: (v.is_oval() && sizing.oval_span)
-                .then(|| if across { v.height } else { v.width } / 2.0),
+                .then_some(if across { v.height } else { v.width } / 2.0),
             ..LayoutNode::default()
         })
         .collect();

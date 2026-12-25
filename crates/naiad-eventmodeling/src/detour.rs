@@ -698,7 +698,7 @@ fn free_run(scene: &Scene<'_>, gap: usize, span: (f64, f64), own: &[Run]) -> Opt
         let i = first_run_after(list, span.0);
         let before = i.checked_sub(1).and_then(|j| list.get(j));
         let after = list.get(i);
-        if before.is_none_or(&apart) && after.is_none_or(&apart) {
+        if before.is_none_or(apart) && after.is_none_or(apart) {
             return Some(Run { gap, level, span });
         }
     }

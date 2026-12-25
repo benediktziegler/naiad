@@ -1579,7 +1579,7 @@ fn run(text: String, style: Style, width: f64, size: f64, from: f64) -> Run {
     let small = style.has(Style::SUB) || style.has(Style::SUP);
     Run {
         attrs: RunAttrs {
-            font_size: small.then(|| size / super::SMALLER),
+            font_size: small.then_some(size / super::SMALLER),
             dy: (shift != from).then_some((shift - from) * size),
         },
         ..Run::text(text, style, width)

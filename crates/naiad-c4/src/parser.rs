@@ -207,14 +207,6 @@ fn acc_text(text: &str) -> String {
     out
 }
 
-#[cfg(test)]
-mod acc_tests {
-    #[test]
-    fn drops_indents() {
-        assert_eq!(super::acc_text("a\n  b\n\n c"), "a\nb\nc");
-    }
-}
-
 /// Thrown inside the parser after a diagnostic is recorded; caught at statement level.
 struct Stop;
 
@@ -1131,5 +1123,13 @@ impl<'a> C4Parser<'a> {
         }
         self.b
             .finish(|alias| !alias.is_empty() && words.contains(alias));
+    }
+}
+
+#[cfg(test)]
+mod acc_tests {
+    #[test]
+    fn drops_indents() {
+        assert_eq!(super::acc_text("a\n  b\n\n c"), "a\nb\nc");
     }
 }
