@@ -13,7 +13,6 @@ use std::collections::{HashMap, HashSet};
 use naiad_core::Severity;
 use naiad_core::jsnum::json_string;
 use naiad_core::preprocess::js_trim;
-use naiad_core::shared::path_controls::PathControls;
 use naiad_core::shared::pin::read_pin;
 use naiad_core::yaml::{YamlMap, YamlValue, get};
 use serde::Serialize;
@@ -172,9 +171,6 @@ pub struct Edge {
     /// `@{ animation }`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub animation: Option<String>,
-    /// `@{ from, to, via }`, which only naiad's `pinned` layout reads.
-    #[serde(skip)]
-    pub path: PathControls,
 }
 
 /// A `flow`.
@@ -887,7 +883,6 @@ impl AgentflowBuilder {
 
     fn edge_data(&mut self, ei: usize, doc: &YamlMap, at: (usize, usize)) {
         merge(&mut self.edges[ei].metadata, doc);
-        self.edges[ei].path.read(doc);
         let id = self.edges[ei].id.clone();
         let mut drops = Vec::new();
         if let Some(animate) = get(doc, "animate") {
@@ -952,7 +947,6 @@ impl AgentflowBuilder {
             metadata: None,
             animate: None,
             animation: None,
-            path: PathControls::default(),
         };
         if let Some((text, kind)) = &info.text {
             edge.text = unquote(js_trim(text)).to_owned();

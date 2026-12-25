@@ -11,7 +11,7 @@ use crate::layout::{LayoutGraph, LayoutGroup, Point, Size, title_align, title_lo
 
 /// A box by its corners.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(in crate::layout) struct Rect {
+pub(super) struct Rect {
     pub x0: f64,
     pub y0: f64,
     pub x1: f64,
@@ -49,7 +49,7 @@ pub(super) struct Scene<'a> {
 
 /// A placed box: its centre and size, and a group's title centre.
 #[derive(Debug, Clone, Copy, Default)]
-pub(in crate::layout) struct Placed {
+pub(super) struct Placed {
     pub at: Point,
     pub size: Size,
     pub title: Point,
@@ -57,19 +57,14 @@ pub(in crate::layout) struct Placed {
 
 /// The placed nodes and groups, in graph order.
 #[derive(Debug, Default)]
-pub(in crate::layout) struct PlacedBoxes {
+pub(super) struct PlacedBoxes {
     pub nodes: Vec<Placed>,
     pub groups: Vec<Placed>,
 }
 
 /// Centre of a group's title within a frame of `size`, `drop` from its band's edge and `inset`
 /// from a side.
-pub(in crate::layout) fn group_title_centre(
-    g: &LayoutGroup,
-    size: Size,
-    drop: f64,
-    inset: f64,
-) -> Point {
+pub(super) fn group_title_centre(g: &LayoutGroup, size: Size, drop: f64, inset: f64) -> Point {
     let reach = size.width / 2.0 - inset - g.title.map_or(0.0, |t| t.width) / 2.0;
     Point {
         x: size.width / 2.0 + title_align(g) * reach,
@@ -95,7 +90,7 @@ fn title_wall(t: Rect, g: Rect) -> Rect {
 }
 
 /// The box of size `s` about `p`.
-pub(in crate::layout) fn rect_at(p: Point, s: Size) -> Rect {
+pub(super) fn rect_at(p: Point, s: Size) -> Rect {
     Rect {
         x0: p.x - s.width / 2.0,
         y0: p.y - s.height / 2.0,
@@ -105,7 +100,7 @@ pub(in crate::layout) fn rect_at(p: Point, s: Size) -> Rect {
 }
 
 /// The indices of `depth` with the lowest (or, `inner`, the highest) depth first, stably.
-pub(in crate::layout) fn by_depth(depth: &[usize], inner: bool) -> Vec<usize> {
+pub(super) fn by_depth(depth: &[usize], inner: bool) -> Vec<usize> {
     let mut order: Vec<usize> = (0..depth.len()).collect();
     if inner {
         order.sort_by_key(|&g| std::cmp::Reverse(depth[g]));

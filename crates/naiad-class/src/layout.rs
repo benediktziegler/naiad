@@ -759,7 +759,6 @@ fn layout_graph(
                 end_label: e.end_label.as_ref().map(size),
                 start_marker: marker(e.start_marker),
                 end_marker: marker(e.end_marker),
-                via: Vec::new(),
             })
             .collect(),
         spacing,

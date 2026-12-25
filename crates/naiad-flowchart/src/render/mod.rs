@@ -19,7 +19,6 @@ use naiad_core::Diagnostic;
 use naiad_core::config::ConfigLength;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile};
 use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelEdge, LayoutModelNode, RoutePoint};
-use naiad_core::shared::path_controls::apply_path_controls;
 use naiad_core::svg::{
     Attrs, CheckedStyle, SecurityLevel, SvgWriter, Value, check_link_target, check_url, translate,
 };
@@ -356,8 +355,6 @@ pub fn layout_flowchart_in<'a>(
     warnings.extend(theme.inline().take());
     flow.graph.available_width = available_width;
     let engine = theme.engine();
-    let paths = model.edges.iter().map(|e| (e.id.as_str(), &e.path));
-    apply_path_controls(&mut flow.graph, engine, paths, warnings);
     let mut laid = naiad_core::layout::layout_with(engine, &flow.graph)?;
     laid.report(warnings);
     // Its warnings at layout, once per layout.

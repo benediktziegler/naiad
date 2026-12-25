@@ -31,9 +31,6 @@ const GRAPH_DIAGRAMS: [(&str, OwnEngine); 11] = [
     ("architecture", Some(("compass", &[]))),
 ];
 
-/// The diagrams that draw with naiad's own `pinned` layout: their nodes take `@{ x, y }`.
-const PINNED_DIAGRAMS: [&str; 3] = ["flowchart", "swimlane", "agentflow"];
-
 /// What [`resolve`] found.
 pub(crate) struct Resolved {
     /// The options with the source's config merged in, or `None` when the source has none.
@@ -235,8 +232,6 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
         markdown,
         warnings,
         layout_warnings: match own {
-            // naiad's own layout, for the diagrams whose nodes can have pins.
-            Some(_) if layout == "pinned" && PINNED_DIAGRAMS.contains(&id) => Vec::new(),
             Some(own) => layout_warning(layout, own)
                 .into_iter()
                 .chain(lanes_not_drawn(layout, id))

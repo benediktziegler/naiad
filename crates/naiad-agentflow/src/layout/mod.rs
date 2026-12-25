@@ -14,7 +14,6 @@ use std::rc::Rc;
 use naiad_core::Diagnostic;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile};
 use naiad_core::layout::{LayoutError, LayoutModel, RoutePoint};
-use naiad_core::shared::path_controls::apply_path_controls;
 use naiad_core::text::Measurer;
 use naiad_core::theme::Theme;
 
@@ -66,8 +65,6 @@ pub fn layout_agentflow_in<'a>(
     let mut flow = prepare::prepare(model, config, theme, measurer, units, warnings);
     warnings.extend(theme.inline().take());
     flow.graph.available_width = available_width;
-    let paths = model.edges.iter().map(|e| (e.id.as_str(), &e.path));
-    apply_path_controls(&mut flow.graph, theme.engine(), paths, warnings);
     let mut laid = naiad_core::layout::layout_with(theme.engine(), &flow.graph)?;
     laid.report(warnings);
     if flow.graph.grid.is_none() {

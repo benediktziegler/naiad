@@ -100,7 +100,6 @@ fn graph(g: &Value) -> LayoutGraph {
                     })
                 };
                 LayoutEdge {
-                    via: Vec::new(),
                     sides: EdgeSides {
                         source: e["sides"]["source"].as_str().map(side),
                         target: e["sides"]["target"].as_str().map(side),

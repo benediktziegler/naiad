@@ -81,14 +81,9 @@ pub(super) fn avoid_labels(
                 String::new()
             };
             warnings.push(Diagnostic::warning(
-                if r.pinned {
-                    "PINNED_ROUTE_THROUGH_LABEL"
-                } else {
-                    "GRID_ROUTE_THROUGH_LABEL"
-                },
+                "GRID_ROUTE_THROUGH_LABEL",
                 format!(
-                    "The {} layout found no way around a label: edge \"{}\"{more} runs through the label of another edge.",
-                    r.name(),
+                    "The grid layout found no way around a label: edge \"{}\"{more} runs through the label of another edge.",
                     graph.edges[first].id
                 ),
                 Range::default(),
