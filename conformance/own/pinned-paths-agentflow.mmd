@@ -1,0 +1,13 @@
+---
+config:
+  layout: pinned
+---
+agentflow-beta
+  plan e1@--> act
+  act e2@--> check
+  check e3@--> plan
+  plan@{ x: 0, y: 0 }
+  act@{ x: 260, y: 0 }
+  check@{ x: 260, y: 160 }
+  e3@{ from: left, to: bottom }
+  e2@{ from: right, to: right, via: [[480, 100]] }

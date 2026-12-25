@@ -115,7 +115,8 @@ pub(super) fn separate(graph: &LayoutGraph, routing: &mut Routing<'_>) {
 /// Whether a run is between two others: the first and the last hold the ports.
 fn movable(routing: &Routing<'_>, r: &Run) -> bool {
     let len = routing.edges[r.edge].as_ref().map_or(0, |e| e.points.len());
-    r.i > 0 && r.i + 2 < len
+    // A run through a point of the author's stays there.
+    r.i > 0 && r.i + 2 < len && !routing.has_via(r.edge)
 }
 
 /// Moves run `k` to the nearest place where it lies on no other run, if there is one and the work

@@ -1,16 +1,21 @@
 //! The `pinned` engine, naiad's own (Mermaid has none; see "naiad's own layouts" in AGENTS.md):
 //! `layered` lays the graph out, every node the author pinned (`A@{ x: 40, y: 120 }`, Mermaid's
 //! own syntax) goes exactly where the pin says, a box a pinned one lands on moves aside, groups
-//! grow round what is in them, and the grid engine's router draws the edges round the boxes.
+//! grow round what is in them, and the grid engine's router draws the edges round the boxes, by
+//! the sides and through the points the author gives them (`e@{ from: right, via: [[200, 40]] }`).
 //!
 //! A pin names the top left corner. At the top level it counts from the corner of the drawing's
 //! content; in a group, from the corner of the room for the group's content. The drawing starts
 //! at the diagram padding whatever the pins are, so only where they are to each other matters.
 
+use std::collections::{HashMap, HashSet};
+
 use super::grid::{
-    Limits, Placed, PlacedBoxes, Rect, by_depth, draw_placed, group_title_centre, nesting,
+    Nesting, Placed, PlacedBoxes, Rect, by_depth, draw_placed, group_title_centre, nesting,
 };
-use super::{LayoutError, LayoutGraph, LayoutModel, Point, Size, layout, title_low};
+use super::{
+    EdgeSides, LayoutEdge, LayoutError, LayoutGraph, LayoutModel, Point, Size, layout, title_low,
+};
 use crate::jsnum::{cmp, max, min, sort_by};
 use crate::{Diagnostic, Range};
 
@@ -170,37 +175,93 @@ fn settle(items: &mut [Item], gap: f64, overlaps: &mut Overlaps) {
     }
 }
 
-/// Lays `graph` out with its pins. A graph without pins is what `layered` makes of it.
+/// Whether the author says how the route of `e` runs.
+fn controlled(e: &LayoutEdge) -> bool {
+    e.sides != EdgeSides::default() || !e.via.is_empty()
+}
+
+/// Lays `graph` out with its pins and path controls. A graph without any is what `layered`
+/// makes of it; path controls alone move no box.
 ///
 /// # Errors
 ///
 /// [`LayoutError`] when the graph is malformed.
 pub fn layout_pinned(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
-    let base = layout(graph)?;
-    if graph.nodes.iter().all(|n| n.pin.is_none()) {
+    let paths = graph.edges.iter().any(controlled);
+    let base = if paths {
+        // `layered` would take the sides as hints and place boxes by them.
+        let mut plain = graph.clone();
+        for e in &mut plain.edges {
+            e.sides = EdgeSides::default();
+        }
+        layout(&plain)?
+    } else {
+        layout(graph)?
+    };
+    if !paths && graph.nodes.iter().all(|n| n.pin.is_none()) {
         return Ok(base);
     }
     let nested = nesting(graph)?;
     let mut warnings = Vec::new();
-    let placed = place(graph, &base, &nested, &mut warnings);
-    let mut model = draw_placed(
-        graph,
-        &placed,
-        &nested.depth,
-        Limits::default(),
-        &mut warnings,
-    )?;
+    let (placed, starts) = place(graph, &base, &nested, &mut warnings);
+    let via = points(graph, &nested, &starts);
+    let mut model = draw_placed(graph, &placed, &nested.depth, &via, &mut warnings)?;
     model.warnings = warnings;
     Ok(model)
 }
 
-/// Every box at its final place.
+/// The points each edge is to run through, in the drawing: the author counts them from the
+/// corner of the innermost group around both ends, as the pins in it.
+fn points(graph: &LayoutGraph, nested: &Nesting, starts: &[Point]) -> Vec<Vec<Point>> {
+    let top = graph.groups.len();
+    if graph.edges.iter().all(|e| e.via.is_empty()) {
+        return vec![Vec::new(); graph.edges.len()];
+    }
+    let holder: HashMap<&str, Option<usize>> = graph
+        .nodes
+        .iter()
+        .map(|n| n.id.as_str())
+        .zip(nested.nodes.iter().copied())
+        .chain(
+            graph
+                .groups
+                .iter()
+                .map(|g| g.id.as_str())
+                .zip(nested.groups.iter().copied()),
+        )
+        .collect();
+    let around = |id: &str| {
+        let first = holder.get(id).copied().flatten();
+        std::iter::successors(first, |&g| nested.groups[g])
+    };
+    graph
+        .edges
+        .iter()
+        .map(|e| {
+            if e.via.is_empty() {
+                return Vec::new();
+            }
+            let theirs: HashSet<usize> = around(&e.target).collect();
+            let c = around(&e.source)
+                .find(|g| theirs.contains(g))
+                .unwrap_or(top);
+            let at = |p: &Point| Point {
+                x: starts[c].x + p.x,
+                y: starts[c].y + p.y,
+            };
+            e.via.iter().map(at).collect()
+        })
+        .collect()
+}
+
+/// Every box at its final place, and where the content of each container starts (the top level
+/// last).
 fn place(
     graph: &LayoutGraph,
     base: &LayoutModel,
-    nested: &super::grid::Nesting,
+    nested: &Nesting,
     warnings: &mut Vec<Diagnostic>,
-) -> PlacedBoxes {
+) -> (PlacedBoxes, Vec<Point>) {
     let nodes = graph.nodes.len();
     let top = graph.groups.len();
     let gap = min(graph.spacing.node, graph.spacing.rank).clamp(GAP.0, GAP.1);
@@ -340,7 +401,7 @@ fn place(
             }
         }
     }
-    out
+    (out, starts)
 }
 
 /// Group `c` about its new content: everything in it, and the corner its pins count from. `was`

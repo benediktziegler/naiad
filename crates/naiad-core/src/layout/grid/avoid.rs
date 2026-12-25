@@ -4,7 +4,7 @@
 //! Moves routes off the labels of other edges, once the labels are placed.
 
 use super::labels::place_labels;
-use super::router::{Placing, Routing};
+use super::router::Routing;
 use super::scene::{PlacedBoxes, Rect, rect_at};
 use crate::layout::{LayoutError, LayoutGraph};
 use crate::{Diagnostic, Range};
@@ -81,13 +81,14 @@ pub(super) fn avoid_labels(
                 String::new()
             };
             warnings.push(Diagnostic::warning(
-                match r.placing {
-                    Placing::Grid => "GRID_ROUTE_THROUGH_LABEL",
-                    Placing::Pinned => "PINNED_ROUTE_THROUGH_LABEL",
+                if r.pinned {
+                    "PINNED_ROUTE_THROUGH_LABEL"
+                } else {
+                    "GRID_ROUTE_THROUGH_LABEL"
                 },
                 format!(
                     "The {} layout found no way around a label: edge \"{}\"{more} runs through the label of another edge.",
-                    r.placing.name(),
+                    r.name(),
                     graph.edges[first].id
                 ),
                 Range::default(),

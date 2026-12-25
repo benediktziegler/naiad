@@ -65,8 +65,9 @@ pub struct Options {
     /// Mermaid's `layout`: the layout engine of graph diagrams (flowchart, class, state, er,
     /// mindmap, …). naiad has upstream's built-in ones, `layered` (also called `dagre`),
     /// `compass` and `swimlane`, and `grid` (rows and columns, as `@mermaid-js/layout-grid`
-    /// has it: see [`grid`](Self::grid)), any of which a graph diagram may pick, naiad's own `pinned`
-    /// (flowcharts, swimlanes and agentflows, nodes at their `@{ x, y }`), and the `tree` mindmaps lay out with by
+    /// has it: see [`grid`](Self::grid)), any of which a graph diagram may pick,
+    /// naiad's own `pinned` (flowcharts, swimlanes and agentflows: nodes at their `@{ x, y }`,
+    /// lines by their edge's `@{ from, to, via }`), and the `tree` mindmaps lay out with by
     /// default (also called `cose-bilkent`; `tidy-tree` warns `TIDY_TREE_NOT_INSTALLED`);
     /// any other name lays out with the diagram's default, with an `ELK_NOT_INSTALLED`
     /// warning for `elk` and `elk.*`, as Mermaid without `@mermaid-js/layout-elk`, or

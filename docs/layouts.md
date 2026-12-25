@@ -95,6 +95,47 @@ flowchart TB
   `PINNED_ROUTE_DIRECT` says which.
 - Pinned nodes that lie on each other stay where they are, with a `PINNED_NODES_OVERLAP` warning.
 
+### Steering lines
+
+Give an edge an id (`a e1@--> b`) to say how its line runs. Every key is optional:
+
+```
+---
+config:
+  layout: pinned
+---
+flowchart TB
+  client[Client] e1@--> gateway[API gateway]
+  gateway e2@--> auth[Auth]
+  auth e3@--> db[(Database)]
+  db e4@-. events .-> client
+  client@{ x: 0, y: 80 }
+  gateway@{ x: 220, y: 80 }
+  auth@{ x: 460, y: 0 }
+  db@{ x: 680, y: 70 }
+  e2@{ from: top, to: left }
+  e3@{ from: right, to: top }
+  e4@{ from: right, to: bottom, via: [[840, 260], [40, 260]] }
+```
+
+| Key | |
+| --- | --- |
+| `from` | the side of the first box the line leaves by: `left`, `right`, `top` or `bottom` |
+| `to` | the side of the second box it ends at |
+| `via` | up to 32 points `[x, y]` it runs through, in order; `via: [40, 260]` is one point |
+
+- `via` counts from the same corner as `x` and `y`: that of the innermost subgraph around both
+  boxes, or of the whole drawing.
+- Steering a line moves no box and works without pinned boxes too. A subgraph does not grow to hold
+  such a line.
+- A line that cannot run as asked, such as through a point inside another box, is drawn as if you
+  had not asked, with a `PINNED_PATH_IGNORED` warning. `EDGE_PATH_INVALID` reports a value that is
+  not a side or a list of points.
+- A line from a box to itself takes a side but no points.
+
+### In Mermaid
+
 `x` and `y` are Mermaid's own syntax, but `pinned` is a layout only naiad has: Mermaid draws the
 same diagram with its default layout and warns `LAYOUT_UNKNOWN`. Without `layout: pinned`, naiad
-also draws the default layout, and warns `LAYOUT_PIN_IGNORED`.
+also draws the default layout, and warns `LAYOUT_PIN_IGNORED`. Neither draws or reports `from`, `to`
+and `via` then.
