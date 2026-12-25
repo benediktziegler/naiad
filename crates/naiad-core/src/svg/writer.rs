@@ -542,7 +542,7 @@ impl SvgWriter {
         if lines.is_empty() {
             return;
         }
-        let left = label.left.then(|| cx - label.width / 2.0);
+        let left = label.left.then_some(cx - label.width / 2.0);
         let anchor = if left.is_none() { "middle" } else { "start" };
         let x_of = |i: usize| left.map_or(cx, |l| l + label.indents.get(i).copied().unwrap_or(0.0));
         let only = (lines.len() == 1 && lines[0].len() == 1).then(|| &lines[0][0]);
@@ -700,7 +700,7 @@ impl SvgWriter {
     /// its baseline on the line's, carrying the label's paint, `data-id` and cursor.
     fn label_boxed(&mut self, label: &LabelBox, cx: f64, cy: f64, attrs: &[Attr], in_anchor: bool) {
         let top = cy - label.height / 2.0;
-        let left = label.left.then(|| cx - label.width / 2.0);
+        let left = label.left.then_some(cx - label.width / 2.0);
         let mut text_attrs = Attrs(attrs.to_vec());
         text_attrs.set("text-anchor", Value::from("start"));
         text_attrs.set("xml:space", Value::from("preserve"));
