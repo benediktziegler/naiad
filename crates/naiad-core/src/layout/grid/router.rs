@@ -58,6 +58,25 @@ const FINE: usize = 50_000;
 /// How far beside a box's row or column a route of a large diagram may turn.
 const BAND: f64 = 64.0;
 
+/// Who placed the boxes, which decides what becomes of an edge without a route.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Placing {
+    /// The grid, which leaves room for routes: the layout fails.
+    Grid,
+    /// The author (naiad's `pinned` layout): the edge is drawn straight.
+    Pinned,
+}
+
+impl Placing {
+    /// The layout's name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Placing::Grid => "grid",
+            Placing::Pinned => "pinned",
+        }
+    }
+}
+
 /// An edge as routed, and where its labels are.
 #[derive(Debug, Clone)]
 pub(super) struct Routed {
@@ -105,7 +124,8 @@ struct Withdrawn {
 /// One graph's routing.
 pub(super) struct Routing<'a> {
     graph: &'a LayoutGraph,
-    scene: Scene<'a>,
+    pub placing: Placing,
+    pub scene: Scene<'a>,
     /// By edge index.
     plans: Vec<Plan>,
     /// The edges that are not self-loops, in the order they are routed.
@@ -354,6 +374,7 @@ impl<'a> Routing<'a> {
             });
         Routing {
             graph,
+            placing: Placing::Grid,
             order,
             limits,
             taken: vec![Vec::new(); scene.boxes.len()],
@@ -508,7 +529,7 @@ impl<'a> Routing<'a> {
                 );
                 Ok(Some((path, sides)))
             }
-            Found::None => Err(not_found(
+            Found::None if self.placing == Placing::Grid => Err(not_found(
                 &self.graph.edges[k],
                 "other boxes shut one of its ends in on every side",
             )),
@@ -673,15 +694,17 @@ impl<'a> Routing<'a> {
             .map(|(b, _)| b.rect)
             .collect();
         let edge = &self.graph.edges[k];
-        let Some((side, shape, labelled)) = self
-            .loop_tries(i, edge.label, &walls)
-            .into_iter()
-            .find(|(_, l, _)| {
+        let tries = self.loop_tries(i, edge.label, &walls);
+        let clear = tries
+            .iter()
+            .position(|(_, l, _)| {
                 !walls
                     .iter()
                     .any(|&w| l.bounds.iter().any(|&b| overlap(w, b)))
             })
-        else {
+            // Boxes the author put close leave no clear loop: the best one all the same.
+            .or((self.placing == Placing::Pinned).then_some(0));
+        let Some((side, shape, labelled)) = clear.and_then(|at| tries.into_iter().nth(at)) else {
             return Err(not_found(edge, "no side of the box has room for the loop"));
         };
         *self.loops.entry((i, side)).or_insert(0) += 1;
@@ -718,10 +741,15 @@ impl<'a> Routing<'a> {
             } else {
                 String::new()
             };
+            let (code, why) = match self.placing {
+                Placing::Grid => ("GRID_ROUTE_BUDGET_EXHAUSTED", "spent its routing budget"),
+                Placing::Pinned => ("PINNED_ROUTE_DIRECT", "found no clear route"),
+            };
             warnings.push(Diagnostic::warning(
-                "GRID_ROUTE_BUDGET_EXHAUSTED",
+                code,
                 format!(
-                    "The grid layout spent its routing budget: edge \"{}\"{more} is drawn straight between its boxes and may cross other boxes.",
+                    "The {} layout {why}: edge \"{}\"{more} is drawn straight between its boxes and may cross other boxes.",
+                    self.placing.name(),
                     self.graph.edges[first].id
                 ),
                 Range::default(),

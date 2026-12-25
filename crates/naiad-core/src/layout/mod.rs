@@ -13,6 +13,7 @@ pub mod graph;
 pub mod grid;
 #[allow(clippy::needless_range_loop)]
 pub mod layered;
+pub mod pinned;
 pub mod ports;
 pub mod sides;
 /// The `swimlane` engine.
@@ -43,6 +44,8 @@ pub enum GraphEngine {
     Swimlane(swimlane::Tuning),
     /// The row and column engine, with the `grid` config section.
     Grid(Arc<serde_json::Value>),
+    /// naiad's own: nodes at the author's pins, the rest where `layered` puts them.
+    Pinned,
 }
 
 impl GraphEngine {
@@ -52,6 +55,7 @@ impl GraphEngine {
             Some("compass") => GraphEngine::Compass,
             Some("swimlane") => GraphEngine::Swimlane(swimlane::Tuning::default()),
             Some("grid") => GraphEngine::Grid(Arc::default()),
+            Some("pinned") => GraphEngine::Pinned,
             _ => GraphEngine::Layered,
         }
     }
@@ -60,7 +64,7 @@ impl GraphEngine {
 /// Lays out `graph` with `engine`, a group whose title is at the bottom having its title's room
 /// below the content (upstream's `layoutTitles` without a ladder: the engine after
 /// `withTitleRoom`). The model's warnings start with what the engine ignores (upstream's
-/// `layoutCall`): edge ports by all but `layered`, and pins by all.
+/// `layoutCall`): edge ports by all but `layered`, and pins by all but `pinned`.
 ///
 /// # Errors
 ///
@@ -75,7 +79,7 @@ pub fn layout_with(engine: &GraphEngine, graph: &LayoutGraph) -> Result<LayoutMo
     {
         ignore(PORT_IGNORED, "This layout ignores edge ports.");
     }
-    if graph.nodes.iter().any(|n| n.pin.is_some()) {
+    if *engine != GraphEngine::Pinned && graph.nodes.iter().any(|n| n.pin.is_some()) {
         ignore(PIN_IGNORED, "The layout that draws ignores pins.");
     }
     let roomed = with_title_room(graph);
@@ -85,6 +89,7 @@ pub fn layout_with(engine: &GraphEngine, graph: &LayoutGraph) -> Result<LayoutMo
         GraphEngine::Compass => compass::layout_compass(graph),
         GraphEngine::Swimlane(tuning) => swimlane::layout_swimlane(graph, *tuning),
         GraphEngine::Grid(section) => grid::layout_grid(graph, section),
+        GraphEngine::Pinned => pinned::layout_pinned(graph),
     }?;
     model.warnings.splice(0..0, ignored);
     Ok(model)

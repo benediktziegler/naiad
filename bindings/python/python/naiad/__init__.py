@@ -318,7 +318,8 @@ def render(
     takes ``placements`` (ids to ``{"row": 1, "column": 2}``, with ``horizontalAlign`` and
     ``verticalAlign``), ``columns``, ``rowGap``, ``columnGap``, ``cellGap``,
     ``containerPadding``, ``titleGap``, ``horizontalAlign``, ``verticalAlign``, ``curve``,
-    ``edgeCornerRadius`` and ``lineHops``; ``treeView`` takes ``useMaxWidth``,
+    ``edgeCornerRadius`` and ``lineHops`` (naiad's own ``layout: "pinned"`` places flowchart
+    nodes at their ``@{ x, y }`` and takes no options); ``treeView`` takes ``useMaxWidth``,
     ``rowIndent``, ``paddingX``, ``paddingY``, ``lineThickness``, ``showIcons``,
     ``defaultIconPack``, ``filenameIcons`` and ``extensionIcons``; ``agentflow`` takes
     ``nodeSpacing``, ``rankSpacing``, ``wrappingWidth``, ``minNodeWidth``,

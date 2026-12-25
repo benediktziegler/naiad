@@ -279,6 +279,22 @@ never written by hand.
   fails on a panic or a slow render; a new corpus case is covered automatically
   (`NAIAD_MUTATIONS=3000 cargo test --release -p naiad --test robustness` for a long run).
 
+## naiad's own layouts
+
+`layout: pinned` (`naiad_core::layout::pinned`) is naiad's own: Mermaid parses the pins
+(`A@{ x: 40, y: 120 }`) but has no layout that reads them, so there are no goldens. Two rules keep
+it an extension that breaks nothing:
+
+- A source must stay valid Mermaid, which draws it with the default layout; and naiad must draw
+  that same default, byte for byte, unless the diagram names the layout. Corpus cases with the
+  syntax and without the layout check the second half.
+- What the layout promises is checked on generated graphs (`crates/naiad-core/tests/pinned.rs`),
+  and `conformance/own/<case>.mmd` with its `<case>.svg` are snapshots of naiad's drawings
+  (`crates/naiad/tests/own_layouts.rs`; `NAIAD_BLESS=1` rewrites them, review the diff).
+
+It shares the grid engine's router (`layout/grid`), which stays a port: what only `pinned` needs
+goes behind `Placing::Pinned` or in a file of its own (`grid/apart.rs`).
+
 ## Image output (PNG and JPEG)
 
 `render_image` (facade feature `raster`, in `default`) is naiad's own: Mermaid has no image
