@@ -38,8 +38,7 @@ export interface Options {
   /**
    * Mermaid's `layout` for graph diagrams (flowcharts, class, state and ER diagrams,
    * mindmaps, …). naiad has `layered` (or `dagre`), `compass`, `swimlane`, `grid` (rows and
-   * columns, see the `grid` section), its own `pinned` (flowcharts, swimlanes and agentflows,
-   * nodes at their `@{ x, y }`, lines by their edge's `@{ from, to, via }`) and the `tree` mindmaps use by default (or
+   * columns, see the `grid` section) and the `tree` mindmaps use by default (or
    * `cose-bilkent`, `tidy-tree`); other names lay out with the diagram's default and warn
    * `ELK_NOT_INSTALLED` (`elk`, `elk.*`) or `LAYOUT_UNKNOWN`.
    */

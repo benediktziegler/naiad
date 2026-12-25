@@ -11,7 +11,6 @@
 //! The graph's direction does not turn the grid, and its spacing, routing, width budget,
 //! alignments, sides and ports are not read.
 
-mod apart;
 mod avoid;
 mod cells;
 mod check;
@@ -41,14 +40,13 @@ use super::{
     LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutModelEdge, LayoutModelGroup,
     LayoutModelNode, Point, RoutePoint, Size, title_low,
 };
-use crate::Diagnostic;
 use crate::jsnum::{max, min};
 use cells::{Item, assign_cells};
 use frame::{Frame, Insets, Labelled, layout_frame};
 use placements::GridPlacement;
 pub use router::Limits;
-use router::{Placing, Routed, Routing};
-pub(super) use scene::{Placed, PlacedBoxes, Rect, by_depth, group_title_centre, rect_at};
+use router::{Routed, Routing};
+use scene::{Placed, PlacedBoxes, Rect, by_depth, group_title_centre, rect_at};
 pub use settings::GridSection;
 use settings::{GridSettings, grid_settings};
 
@@ -57,16 +55,16 @@ use settings::{GridSettings, grid_settings};
 const GUTTER: f64 = 24.0;
 
 /// Each group's depth (0 at the top level) and the container each item sits in.
-pub(super) struct Nesting {
-    pub depth: Vec<usize>,
+struct Nesting {
+    depth: Vec<usize>,
     /// The group each group and each node is in.
-    pub groups: Vec<Option<usize>>,
-    pub nodes: Vec<Option<usize>>,
+    groups: Vec<Option<usize>>,
+    nodes: Vec<Option<usize>>,
 }
 
 /// Walks up without recursion, so deep nesting does not overflow the stack; a group that holds
 /// itself fails.
-pub(super) fn nesting(graph: &LayoutGraph) -> Result<Nesting, LayoutError> {
+fn nesting(graph: &LayoutGraph) -> Result<Nesting, LayoutError> {
     let index: HashMap<&str, usize> = graph
         .groups
         .iter()
@@ -404,42 +402,6 @@ fn frame_drawing(graph: &LayoutGraph, placed: &PlacedBoxes, edges: Vec<Routed>) 
     }
 }
 
-/// Routes the edges of a placed graph, places their labels and frames the drawing.
-fn route(
-    graph: &LayoutGraph,
-    placed: &PlacedBoxes,
-    mut routing: Routing<'_>,
-    warnings: &mut Vec<Diagnostic>,
-) -> Result<LayoutModel, LayoutError> {
-    routing.route_all(warnings)?;
-    labels::place_labels(graph, placed, &mut routing.edges, &routing.loop_labels);
-    avoid::avoid_labels(&mut routing, graph, placed, warnings)?;
-    if routing.pinned {
-        apart::separate(graph, &mut routing);
-    }
-    let edges = routing.edges.into_iter().flatten().collect();
-    Ok(frame_drawing(graph, placed, edges))
-}
-
-/// Draws `graph` with its boxes at `placed`, for the `pinned` layout. Boxes may be anywhere, on
-/// top of each other too; `via` has the points each edge is to run through. An edge
-/// without a clear route is drawn straight, with a warning.
-///
-/// # Errors
-///
-/// [`LayoutError`] when the graph is malformed.
-pub(super) fn draw_placed(
-    graph: &LayoutGraph,
-    placed: &PlacedBoxes,
-    depth: &[usize],
-    via: &[Vec<Point>],
-    warnings: &mut Vec<Diagnostic>,
-) -> Result<LayoutModel, LayoutError> {
-    let limits = Limits::default();
-    let routing = Routing::start(graph, placed, depth, limits, Placing::Pinned(via));
-    route(graph, placed, routing, warnings)
-}
-
 /// Lays `graph` out on a grid; `section` is the `grid` config section.
 ///
 /// # Errors
@@ -467,8 +429,12 @@ pub fn layout_grid_within(
     let nested = nesting(graph)?;
     let laid = layout_containers(graph, &grid_settings(section), &nested, &placements)?;
     let placed = place(graph, &laid, &nested.depth);
-    let routing = Routing::start(graph, &placed, &nested.depth, limits, Placing::Grid);
-    let mut model = route(graph, &placed, routing, &mut warnings)?;
+    let mut routing = Routing::start(graph, &placed, &nested.depth, limits);
+    routing.route_all(&mut warnings)?;
+    labels::place_labels(graph, &placed, &mut routing.edges, &routing.loop_labels);
+    avoid::avoid_labels(&mut routing, graph, &placed, &mut warnings)?;
+    let edges = routing.edges.into_iter().flatten().collect();
+    let mut model = frame_drawing(graph, &placed, edges);
     curve::draw_with(&mut model, section, &mut warnings);
     model.warnings = warnings;
     Ok(model)

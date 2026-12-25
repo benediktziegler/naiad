@@ -1520,7 +1520,7 @@ generated with the package registered.
   `GRID_ROUTE_BUDGET_EXHAUSTED`.
 - The router has budgets (`Limits`), so a large graph draws straight lines for what it did not
   route rather than taking long.
-- Pins (`A@{ x: 40, y: 120 }`) are read by no engine Mermaid ships (naiad has its own `pinned`): `LAYOUT_PIN_IGNORED`, and
+- Pins (`A@{ x: 40, y: 120 }`) are read by no built-in engine: `LAYOUT_PIN_IGNORED`, and
   `LAYOUT_PORT_IGNORED` for edge ports outside the layered engine.
 - Checked on 500 random graphs (`conformance/engine/grid.json`) and on about 15,000 generated
   drawings of every graph diagram with random `grid` sections.

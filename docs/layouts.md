@@ -11,7 +11,6 @@ requirement, use case, agentflow, JSON or architecture diagram, or a mindmap. Se
 | `swimlane` | in lanes, one per top-level subgraph; the default of `swimlane-beta` |
 | `tree` | in a two-sided tree; the default of mindmaps, and only for them |
 | `grid` | in the rows and columns you choose |
-| `pinned` | at the exact positions you choose; naiad only, for flowcharts, swimlanes and agentflows |
 
 Text output always uses `layered`.
 
@@ -65,77 +64,3 @@ This is Mermaid's own grid layout, so the same diagram draws the same in Mermaid
 [`@mermaid-js/layout-grid`](https://www.npmjs.com/package/@mermaid-js/layout-grid) is registered.
 Mermaid without that package, and any diagram without `layout: grid`, ignores the cells and draws
 as before.
-
-## Placing boxes at exact positions
-
-With `layout: pinned` a flowchart node can name the exact place of its top left corner, in pixels.
-The others go where the default layout puts them and move aside where a pinned box is in the way.
-
-```
----
-config:
-  layout: pinned
----
-flowchart TB
-  client[Client] --> gateway[API gateway]
-  gateway --> auth[Auth] & orders[Orders]
-  auth & orders --> db[(Database)]
-  client@{ x: 0, y: 80 }
-  gateway@{ x: 220, y: 80 }
-  auth@{ x: 460, y: 0 }
-  orders@{ x: 460, y: 160 }
-```
-
-- `x` and `y` are whole numbers and may be negative. A node needs both.
-- The drawing starts at its margin whatever the numbers are, so what counts is where the pinned
-  boxes are to each other.
-- In a subgraph, `x` and `y` count from the corner of the subgraph's content. The subgraph grows
-  to hold what is in it.
-- Lines are routed around the boxes. Where the boxes leave no way, a line is drawn straight and
-  `PINNED_ROUTE_DIRECT` says which.
-- Pinned nodes that lie on each other stay where they are, with a `PINNED_NODES_OVERLAP` warning.
-
-### Steering lines
-
-Give an edge an id (`a e1@--> b`) to say how its line runs. Every key is optional:
-
-```
----
-config:
-  layout: pinned
----
-flowchart TB
-  client[Client] e1@--> gateway[API gateway]
-  gateway e2@--> auth[Auth]
-  auth e3@--> db[(Database)]
-  db e4@-. events .-> client
-  client@{ x: 0, y: 80 }
-  gateway@{ x: 220, y: 80 }
-  auth@{ x: 460, y: 0 }
-  db@{ x: 680, y: 70 }
-  e2@{ from: top, to: left }
-  e3@{ from: right, to: top }
-  e4@{ from: right, to: bottom, via: [[840, 260], [40, 260]] }
-```
-
-| Key | |
-| --- | --- |
-| `from` | the side of the first box the line leaves by: `left`, `right`, `top` or `bottom` |
-| `to` | the side of the second box it ends at |
-| `via` | up to 32 points `[x, y]` it runs through, in order; `via: [40, 260]` is one point |
-
-- `via` counts from the same corner as `x` and `y`: that of the innermost subgraph around both
-  boxes, or of the whole drawing.
-- Steering a line moves no box and works without pinned boxes too. A subgraph does not grow to hold
-  such a line.
-- A line that cannot run as asked, such as through a point inside another box, is drawn as if you
-  had not asked, with a `PINNED_PATH_IGNORED` warning. `EDGE_PATH_INVALID` reports a value that is
-  not a side or a list of points.
-- A line from a box to itself takes a side but no points.
-
-### In Mermaid
-
-`x` and `y` are Mermaid's own syntax, but `pinned` is a layout only naiad has: Mermaid draws the
-same diagram with its default layout and warns `LAYOUT_UNKNOWN`. Without `layout: pinned`, naiad
-also draws the default layout, and warns `LAYOUT_PIN_IGNORED`. Neither draws or reports `from`, `to`
-and `via` then.
