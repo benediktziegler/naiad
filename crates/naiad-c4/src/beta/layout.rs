@@ -463,7 +463,6 @@ fn px_graph(
             groups.push(LayoutGroup {
                 id: element.id.clone(),
                 parent: element.parent.clone(),
-                direction: None,
                 padding: Padding {
                     top: m::BOUNDARY_LABEL_TOP,
                     right: pad,
@@ -474,7 +473,7 @@ fn px_graph(
                     width: header_width(frame),
                     height: frame.head - m::BOUNDARY_LABEL_TOP,
                 }),
-                title_position: None,
+                ..LayoutGroup::default()
             });
         } else if let Some(leaf) = measured.leaves.get(&element.id) {
             nodes.push(LayoutNode {
@@ -482,9 +481,7 @@ fn px_graph(
                 width: leaf.w,
                 height: leaf.h,
                 parent: element.parent.clone(),
-                span: None,
-                anchor_y: None,
-                shape: None,
+                ..LayoutNode::default()
             });
         }
     }
@@ -550,9 +547,7 @@ fn cell_graph(
                 width: jsnum::round(leaf.w / sx),
                 height: jsnum::round(leaf.h / sy),
                 parent: element.parent.clone(),
-                span: None,
-                anchor_y: None,
-                shape: None,
+                ..LayoutNode::default()
             });
         } else if let Some(frame) = measured.frames.get(&element.id) {
             let rows: usize = frame.header[1..]
@@ -562,13 +557,12 @@ fn cell_graph(
             groups.push(LayoutGroup {
                 id: element.id.clone(),
                 parent: element.parent.clone(),
-                direction: None,
                 padding: group_padding(units, true, rows as f64),
                 title: Some(Size {
                     width: jsnum::round(header_width(frame) / sx),
                     height: if frame.header[0].is_some() { 1.0 } else { 0.0 },
                 }),
-                title_position: None,
+                ..LayoutGroup::default()
             });
         }
     }

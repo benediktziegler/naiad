@@ -5,7 +5,15 @@
 //! box before layout, the engine never measures, and every backend reads the same
 //! [`LayoutModel`].
 
+use super::grid::LayoutPlacement;
 use super::units::EngineMetrics;
+use crate::Diagnostic;
+use crate::shared::route::Curve;
+
+/// The code of the warning that the engine ignores nodes' pins.
+pub(super) const PIN_IGNORED: &str = "LAYOUT_PIN_IGNORED";
+/// The code of the warning that the engine ignores edges' ports.
+pub(super) const PORT_IGNORED: &str = "LAYOUT_PORT_IGNORED";
 
 /// The direction ranks run in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -154,6 +162,14 @@ pub struct LayoutNode {
     /// Its shape's name (`diam`, `hex`, …): `swimlane` reads it to tell diamonds and hexagons,
     /// whose faces end in a vertex.
     pub shape: Option<String>,
+    /// The cell the author placed it in, which only the `grid` engine reads.
+    pub placement: Option<LayoutPlacement>,
+    /// Its place among its siblings in the source, where the diagram gives one: `grid` fills
+    /// cells in this order. An item without one comes after those with one.
+    pub order: Option<usize>,
+    /// Where the author pinned its centre (`@{ x, y }`, D784). No engine naiad has reads it:
+    /// [`layout_with`](super::layout_with) says so.
+    pub pin: Option<Point>,
 }
 
 /// The box an end marker is drawn in, for end labels to keep clear of.
@@ -280,6 +296,10 @@ pub struct LayoutGroup {
     /// Where the title sits. `None`: where the engine always put it (`layered`, `tree` at the
     /// top in the middle, `compass` at the top left). `swimlane` ignores it.
     pub title_position: Option<TitlePosition>,
+    /// The cell the author placed it in, as [`LayoutNode::placement`].
+    pub placement: Option<LayoutPlacement>,
+    /// Its place among its siblings, as [`LayoutNode::order`].
+    pub order: Option<usize>,
 }
 
 /// Where a group's title sits: at the top or the bottom, at the left, the middle or the right.
@@ -418,6 +438,10 @@ pub struct LayoutModelEdge {
     pub end_label: Option<Point>,
     /// The sides of its source and target it meets.
     pub ports: (Side, Side),
+    /// The curve the engine asks for, over the diagram's own (`grid`, D878).
+    pub curve: Option<Curve>,
+    /// The radius of a rounded route's corners the engine asks for.
+    pub radius: Option<f64>,
 }
 
 /// A group as laid out.
@@ -448,9 +472,22 @@ pub struct LayoutModel {
     pub groups: Vec<LayoutModelGroup>,
     /// The direction the drawing runs in (TB when an across drawing was turned).
     pub direction: Dir,
+    /// What the layout has to say of the graph, for [`report`](Self::report).
+    pub warnings: Vec<Diagnostic>,
 }
 
 impl LayoutModel {
+    /// Hands the layout's warnings to the render's. What a layout ignores is said once per
+    /// render, however often the diagram lays out.
+    pub fn report(&mut self, warnings: &mut Vec<Diagnostic>) {
+        for w in self.warnings.drain(..) {
+            let once = w.code == PIN_IGNORED || w.code == PORT_IGNORED;
+            if !(once && warnings.iter().any(|seen| seen.code == w.code)) {
+                warnings.push(w);
+            }
+        }
+    }
+
     /// The node with this id.
     pub fn node(&self, id: &str) -> Option<&LayoutModelNode> {
         self.nodes.iter().find(|n| n.id == id)

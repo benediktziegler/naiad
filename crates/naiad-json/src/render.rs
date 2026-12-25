@@ -15,7 +15,7 @@ use std::collections::HashMap;
 
 use naiad_core::layout::{LayoutModel, LayoutModelEdge, LayoutModelNode, Side};
 use naiad_core::preprocess::js_trim;
-use naiad_core::shared::route::{Curve, route_path};
+use naiad_core::shared::route::{Curve, edge_path};
 use naiad_core::svg::{Attrs, PathBuilder, Root, SvgWriter, Value, open_root, translate};
 use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
@@ -286,7 +286,7 @@ fn draw_edge(
         "path",
         &[
             ("class", s(class)),
-            ("d", s(route_path(&route.points, Curve::Step, 0.0, 0.0).d)),
+            ("d", s(edge_path(route, Curve::Step, 0.0, 0.0).d)),
             ("fill", s("none")),
             ("stroke", s(stroke)),
             ("stroke-width", n(M.edge)),

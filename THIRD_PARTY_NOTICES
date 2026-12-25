@@ -84,6 +84,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0). Ported so far:
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree), the
                              compass engine (src/layout/compass) and layered's named
                              sides (src/layout/layered/sides)
+  @mermaid-js/layout-grid    (13.0.0) the grid layout engine: settings, placements, cells,
+                             frame, scene, routing, labels, curves and checks
+                             (crates/naiad-core/src/layout/grid), and its config keys
   @mermaid-js/language-service-monaco
                              (13.0.0-alpha.3) the generated Monarch grammars
                              (dist/generated/*.monarch.js), copied as data into

@@ -1,0 +1,26 @@
+{
+  "layout": "grid",
+  "grid": {
+    "placements": {
+      "box": {
+        "row": 1,
+        "column": 1,
+        "verticalAlign": "top"
+      },
+      "D": {
+        "row": 2,
+        "column": 2
+      }
+    },
+    "columns": 2,
+    "rowGap": 70,
+    "columnGap": 80,
+    "cellGap": 10,
+    "containerPadding": 30,
+    "titleGap": 12,
+    "horizontalAlign": "left",
+    "verticalAlign": "bottom",
+    "edgeCornerRadius": 9,
+    "lineHops": "gap"
+  }
+}

@@ -1445,6 +1445,8 @@ pub fn route_aliases(
     let mut model = model;
     for (id, points, ports) in routed {
         let edge = LayoutModelEdge {
+            curve: None,
+            radius: None,
             id: id.clone(),
             points,
             label: None,

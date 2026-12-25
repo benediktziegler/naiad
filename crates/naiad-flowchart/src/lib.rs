@@ -24,7 +24,7 @@ pub use render::{
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::{Error, Rendered, Severity};
 
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "flowchart";
@@ -94,7 +94,7 @@ pub fn render_preprocessed(
     );
     let mut warnings = diagnostics.clone();
     let laid = layout_flowchart(&model, config, &theme, measurer, &mut warnings).map_err(|e| {
-        diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+        diagnostics.push(e.into_diagnostic());
         Error::Parse {
             diagnostics: diagnostics.clone(),
         }
@@ -149,6 +149,6 @@ pub fn render_ascii_preprocessed(
     let mut warnings = diagnostics;
     let title = pre.front_matter.as_ref().and_then(|f| f.title.as_deref());
     let text = ascii::ascii(&model, config, &theme, ascii, title, &mut warnings)
-        .map_err(|e| Error::Internal { message: e.0 })?;
+        .map_err(|e| Error::Internal { message: e.message })?;
     Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

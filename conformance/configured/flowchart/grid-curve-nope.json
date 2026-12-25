@@ -1,0 +1,7 @@
+{
+  "layout": "grid",
+  "grid": {
+    "curve": "nope",
+    "columns": 2
+  }
+}

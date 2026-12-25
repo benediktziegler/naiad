@@ -123,7 +123,7 @@ pub fn render_preprocessed(
     let mut warnings = diagnostics.clone();
     let laid = layout_requirement(&model, &theme, measurer, config.curve_name(), &mut warnings)
         .map_err(|e| {
-            diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+            diagnostics.push(e.into_diagnostic());
             Error::Parse {
                 diagnostics: diagnostics.clone(),
             }
@@ -172,6 +172,6 @@ pub fn render_ascii_preprocessed(
         title,
         &mut warnings,
     )
-    .map_err(|e| Error::Internal { message: e.0 })?;
+    .map_err(|e| Error::Internal { message: e.message })?;
     Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

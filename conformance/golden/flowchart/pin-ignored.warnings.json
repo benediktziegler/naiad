@@ -1,0 +1,14 @@
+[
+  {
+    "code": "PIN_INVALID",
+    "message": "Node \"B\": x and y must both be integers from -1e9 to 1e9; this block does not pin it."
+  },
+  {
+    "code": "PIN_INVALID",
+    "message": "Node \"C\": x and y must both be integers from -1e9 to 1e9; this block does not pin it."
+  },
+  {
+    "code": "LAYOUT_PIN_IGNORED",
+    "message": "The layout that draws ignores pins."
+  }
+]

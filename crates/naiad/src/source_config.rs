@@ -342,8 +342,9 @@ fn lanes_not_drawn(layout: &str, id: &str) -> Option<Diagnostic> {
 /// The warning for a layout naiad does not have: it lays out with the diagram's own engine
 /// (`own`, with its aliases) or the built-in layered one.
 fn layout_warning(name: &str, own: OwnEngine) -> Option<Diagnostic> {
-    // `compass` and `swimlane` are peers of `layered` that any graph diagram may pick.
-    if matches!(name, "layered" | "dagre" | "compass" | "swimlane") {
+    // Peers of `layered` that any graph diagram may pick. Upstream has `grid` in a package of
+    // its own; naiad always has it.
+    if matches!(name, "layered" | "dagre" | "compass" | "swimlane" | "grid") {
         return None;
     }
     let engine = match own {
@@ -355,13 +356,11 @@ fn layout_warning(name: &str, own: OwnEngine) -> Option<Diagnostic> {
         }
         None => "layered",
     };
-    // D888, D914: `tidy-tree` and `grid` name their own packages, as ELK does.
+    // D888: `tidy-tree` names its own package, as ELK does.
     let package = if name == "elk" || name.starts_with("elk.") {
         Some(("ELK_NOT_INSTALLED", "elk"))
     } else if name == "tidy-tree" {
         Some(("TIDY_TREE_NOT_INSTALLED", "tidy-tree"))
-    } else if name == "grid" {
-        Some(("GRID_NOT_INSTALLED", "grid"))
     } else {
         None
     };

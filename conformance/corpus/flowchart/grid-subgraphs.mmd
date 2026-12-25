@@ -1,0 +1,21 @@
+---
+config:
+  layout: grid
+---
+flowchart TB
+  subgraph api [API layer]
+    a1[Gateway] --> a2[Users]
+    a1 --> a3[Orders]
+  end
+  subgraph data [Storage]
+    subgraph hot [Hot]
+      d1[(Cache)]
+    end
+    d2[(Database)]
+  end
+  a2 --> d1
+  a3 --> d2
+  api --> data
+  api@{ row: 1, column: 1 }
+  data@{ row: 1, column: 2 }
+  a3@{ row: 2, column: 1 }

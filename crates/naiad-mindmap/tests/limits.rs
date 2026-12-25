@@ -3,6 +3,7 @@
 
 use std::time::{Duration, Instant};
 
+use naiad_core::layout::GraphEngine;
 use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
 use naiad_core::theme::ThemeConfig;
@@ -33,7 +34,7 @@ fn wide_and_deep_mindmaps_render_quickly() {
             }
         }
     }
-    for engine in [Engine::Tree, Engine::Layered] {
+    for engine in [Engine::Tree, Engine::Graph(GraphEngine::Layered)] {
         let start = Instant::now();
         let r = render_with_engine(
             &src,

@@ -33,7 +33,7 @@ fn check(graph: &LayoutGraph) -> Result<HashMap<&str, usize>, LayoutError> {
     let mut ids: HashSet<&str> = HashSet::new();
     for (i, n) in graph.nodes.iter().enumerate() {
         if !ids.insert(&n.id) {
-            return Err(LayoutError(format!("duplicate node id '{}'", n.id)));
+            return Err(LayoutError::new(format!("duplicate node id '{}'", n.id)));
         }
         index.insert(n.id.as_str(), i);
         finite(n.width, format_args!("width of node '{}'", n.id))?;
@@ -41,7 +41,7 @@ fn check(graph: &LayoutGraph) -> Result<HashMap<&str, usize>, LayoutError> {
     }
     for g in &graph.groups {
         if !ids.insert(&g.id) {
-            return Err(LayoutError(format!("duplicate group id '{}'", g.id)));
+            return Err(LayoutError::new(format!("duplicate group id '{}'", g.id)));
         }
         let p = g.padding;
         for v in [p.top, p.right, p.bottom, p.left] {
@@ -51,16 +51,16 @@ fn check(graph: &LayoutGraph) -> Result<HashMap<&str, usize>, LayoutError> {
     let mut edges = HashSet::new();
     for e in &graph.edges {
         if !edges.insert(e.id.as_str()) {
-            return Err(LayoutError(format!("duplicate edge id '{}'", e.id)));
+            return Err(LayoutError::new(format!("duplicate edge id '{}'", e.id)));
         }
         if !ids.contains(e.source.as_str()) {
-            return Err(LayoutError(format!(
+            return Err(LayoutError::new(format!(
                 "edge '{}' has unknown source '{}'",
                 e.id, e.source
             )));
         }
         if !ids.contains(e.target.as_str()) {
-            return Err(LayoutError(format!(
+            return Err(LayoutError::new(format!(
                 "edge '{}' has unknown target '{}'",
                 e.id, e.target
             )));
@@ -760,6 +760,8 @@ pub fn layout_tree(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
         .iter()
         .zip(routes)
         .map(|(e, r)| LayoutModelEdge {
+            curve: None,
+            radius: None,
             id: e.id.clone(),
             points: r
                 .points
@@ -777,6 +779,7 @@ pub fn layout_tree(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
         })
         .collect();
     Ok(LayoutModel {
+        warnings: Vec::new(),
         width: all.x1 - all.x0 + 2.0 * pad,
         height: all.y1 - all.y0 + 2.0 * pad,
         nodes,

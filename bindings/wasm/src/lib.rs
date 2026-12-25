@@ -36,8 +36,9 @@ export interface Options {
   /** Mermaid's root `fontFamily`: sets `themeVariables.fontFamily` unless that is set. */
   fontFamily?: string | null;
   /**
-   * Mermaid's `layout` for flowcharts, class, state and ER diagrams and mindmaps. naiad has
-   * the built-in `layered` (or `dagre`) and `compass` engines and the `tree` mindmaps use by default (or
+   * Mermaid's `layout` for graph diagrams (flowcharts, class, state and ER diagrams,
+   * mindmaps, …). naiad has `layered` (or `dagre`), `compass`, `swimlane`, `grid` (rows and
+   * columns, see the `grid` section) and the `tree` mindmaps use by default (or
    * `cose-bilkent`, `tidy-tree`); other names lay out with the diagram's default and warn
    * `ELK_NOT_INSTALLED` (`elk`, `elk.*`) or `LAYOUT_UNKNOWN`.
    */
@@ -681,6 +682,34 @@ export interface Options {
     look?: unknown;
     layout?: unknown;
     useWidth?: unknown;
+  } | null;
+  /**
+   * The `grid` config section of `layout: "grid"`, as `@mermaid-js/layout-grid` reads it:
+   * `placements` maps node and group ids to their cells (rows and columns count from 1),
+   * `columns` is where nodes without a cell wrap (0, the default, picks), and the gaps and
+   * paddings are lengths. `lineHops` (`"arc"` by default) beats the root one.
+   */
+  grid?: {
+    placements?: Record<
+      string,
+      {
+        row?: number;
+        column?: number;
+        horizontalAlign?: "left" | "center" | "right";
+        verticalAlign?: "top" | "center" | "bottom";
+      }
+    > | null;
+    columns?: number | null;
+    rowGap?: number | null;
+    columnGap?: number | null;
+    cellGap?: number | null;
+    containerPadding?: number | null;
+    titleGap?: number | null;
+    horizontalAlign?: "left" | "center" | "right" | null;
+    verticalAlign?: "top" | "center" | "bottom" | null;
+    curve?: string | null;
+    edgeCornerRadius?: number | null;
+    lineHops?: "arc" | "gap" | boolean | null;
   } | null;
   /**
    * The `agentflow` config section: `nodeSpacing` (50), `rankSpacing` (50), `wrappingWidth`

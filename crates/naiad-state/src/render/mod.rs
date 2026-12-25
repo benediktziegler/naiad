@@ -24,7 +24,7 @@ use naiad_core::shared::arrowheads::{
     End, Heads as Head, arrowheads as arrowhead, marker, marker_trim,
 };
 use naiad_core::shared::graph::{TagPaint, edge_label};
-use naiad_core::shared::route::{Curve, route_path};
+use naiad_core::shared::route::{Curve, edge_path};
 use naiad_core::shared::shapes::kit::draw_poly;
 
 // v12 `.note-edge { stroke-dasharray: 5 }` and `rect.divider { stroke-dasharray: 10,10 }`.
@@ -539,7 +539,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         } else {
             sc.laid.state.curve
         };
-        let path = route_path(&route.points, curve, 0.0, trim);
+        let path = edge_path(route, curve, 0.0, trim);
         let attrs = Attrs::new()
             .with("d", s(path.d.clone()))
             .with("stroke-dasharray", e.note.then(|| s(NOTE_DASH)))

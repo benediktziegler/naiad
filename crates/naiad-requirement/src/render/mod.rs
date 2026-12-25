@@ -20,7 +20,7 @@ use naiad_core::shared::document::{
     Palette, PaletteSlot, palette_slots, title_at, titled_view_box,
 };
 use naiad_core::shared::graph::{TagPaint, edge_label};
-use naiad_core::shared::route::{Curve, route_path};
+use naiad_core::shared::route::{Curve, edge_path};
 
 fn cls(names: &[String]) -> String {
     let mut out = String::new();
@@ -235,7 +235,7 @@ fn draw_relation(sc: &mut Scene<'_, '_>, r: &RelationView<'_>) {
     } else {
         sc.p.curve
     };
-    let path = route_path(&route.points, curve, 0.0, 0.0);
+    let path = edge_path(route, curve, 0.0, 0.0);
     let attrs = Attrs::new()
         .with(
             "class",

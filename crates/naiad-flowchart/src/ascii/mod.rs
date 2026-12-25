@@ -41,7 +41,7 @@ pub fn ascii(
         &flow.model,
         theme.limits().max_layout_work,
     )
-    .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
+    .ok_or_else(|| LayoutError::new("the drawing is too large to draw as text"))?;
     warnings.extend(warnings::ascii_warnings(
         model,
         &flow.flow,

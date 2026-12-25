@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
+use naiad_core::layout::grid::set_placement_keys;
 use naiad_core::layout::units::{EngineMetrics, PX_PROFILE, UnitProfile};
 use naiad_core::layout::{
     Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutModel,
@@ -640,13 +641,10 @@ fn nodes_and_edges(
     let nodes = boxes
         .iter()
         .map(|v| LayoutNode {
-            shape: None,
-            anchor_y: None,
             id: v.id.clone(),
             width: v.width,
             height: v.height,
-            parent: None,
-            span: None,
+            ..LayoutNode::default()
         })
         .collect();
     let edges = relations
@@ -763,9 +761,14 @@ pub fn layout_requirement<'a>(
     curve: Option<&str>,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<RequirementLayout<'a>, LayoutError> {
-    let prepared = prepare(model, theme, measurer, &PX_PROFILE, curve, warnings);
+    let mut prepared = prepare(model, theme, measurer, &PX_PROFILE, curve, warnings);
+    // `requirement:<name>` and `element:<name>`: `grid.placements` names the box by its name.
+    set_placement_keys(&mut prepared.graph, theme.engine(), |id| {
+        id.split_once(':').map(|(_, name)| name.to_owned())
+    });
     warnings.extend(theme.inline().take());
-    let laid = naiad_core::layout::layout_with(theme.engine(), &prepared.graph)?;
+    let mut laid = naiad_core::layout::layout_with(theme.engine(), &prepared.graph)?;
+    laid.report(warnings);
     Ok(RequirementLayout {
         model: laid,
         prepared,

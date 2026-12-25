@@ -28,7 +28,7 @@ use naiad_core::shared::document::{
     Palette, PaletteSlot, palette_slots, place_title, titled_view_box,
 };
 use naiad_core::shared::graph::{TagPaint, edge_label};
-use naiad_core::shared::route::{Curve, route_path};
+use naiad_core::shared::route::{Curve, edge_path};
 
 /// `.edge-pattern-dashed` (relationships written `..`).
 const DASHED: &str = "3";
@@ -533,8 +533,8 @@ fn draw_edges(sc: &mut Scene<'_, '_>, ids: &[String]) {
                 sc.p.curve
             };
             let m = &sc.paint.markers;
-            let path = route_path(
-                &route.points,
+            let path = edge_path(
+                route,
                 curve,
                 marker_trim(e.start_marker, m),
                 marker_trim(e.end_marker, m),

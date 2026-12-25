@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ARCHITECTURE_PLACEMENT_IGNORED",
+    "message": "Layout \"grid\" does not place services on the sides their edges name (L, R, T, B); the sides only set where lines attach."
+  }
+]

@@ -1,0 +1,17 @@
+---
+config:
+  layout: grid
+  grid:
+    placements:
+      Animal: { row: 1, column: 2 }
+      Duck: { row: 2, column: 1 }
+      Fish: { row: 2, column: 3 }
+      Pond: { row: 3, column: 2 }
+---
+classDiagram
+  Animal <|-- Duck
+  Animal <|-- Fish
+  Animal : +int age
+  Animal: +mate()
+  Duck "1" --> "*" Pond : swims
+  Fish --> Pond

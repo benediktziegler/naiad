@@ -33,6 +33,7 @@ FILES = {
     "docs/images.md": "features/images.md",
     "docs/themes.md": "features/themes.md",
     "docs/config.md": "features/config.md",
+    "docs/layouts.md": "features/layouts.md",
     "docs/security.md": "features/security.md",
     "docs/icons.md": "features/icons.md",
     "docs/limits.md": "features/limits.md",

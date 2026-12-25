@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CURVE_UNKNOWN",
+    "message": "Unknown curve \"nope\" in grid.curve: edges are drawn with the default curve (curve: rounded)"
+  }
+]

@@ -1,0 +1,9 @@
+---
+config:
+  layout: grid
+---
+agentflow-beta
+  plan@{ row: 1, column: 1 } --> act@{ row: 1, column: 2 }
+  act --> check@{ row: 2, column: 2 }
+  check --> plan
+  check@{ x: 10 }

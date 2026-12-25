@@ -7,7 +7,7 @@
 //! the curve names of v12's `curve` options.
 
 use crate::Diagnostic;
-use crate::layout::{Axis, EdgeRouting, RoutePoint};
+use crate::layout::{Axis, EdgeRouting, LayoutModelEdge, RoutePoint};
 use crate::svg::PathBuilder;
 
 /// How far a curve into a marker runs straight first, at most.
@@ -15,8 +15,8 @@ pub const LEAD: f64 = 6.0;
 // How far from the marker room at the end of a leg `stepBefore` and `stepAfter` put their step
 // (less where the leg is short).
 const STEP_INSET: f64 = 12.0;
-// The radius of the arc at a corner of a rounded route (v12's `rounded` curve), less where a
-// leg is too short for it.
+// The radius of the arc at a corner of a rounded route (v12's `rounded` curve) unless the layout
+// asks for another, less where a leg is too short for it.
 const RADIUS: f64 = 5.0;
 // How far the handles of a wide turn reach along its two legs.
 const HANDLE: f64 = 0.62;
@@ -425,15 +425,39 @@ pub struct RoutePath {
 /// Between two points not in line the route is one S along the flow (or a step in a stepped
 /// route); where the route turns a corner it is rounded.
 pub fn route_path(route: &[RoutePoint], kind: Curve, start_trim: f64, end_trim: f64) -> RoutePath {
-    draw_route(route.to_vec(), kind, start_trim, end_trim)
+    draw_route(route.to_vec(), kind, start_trim, end_trim, RADIUS)
 }
 
-/// [`route_path`] for a caller that hands over its own copy of the route.
-pub fn draw_route(
+/// The path of a laid-out edge: [`route_path`] with the curve and corner radius the layout asks
+/// for over `kind` (upstream's `drawEdgeRoute`, D878).
+pub fn edge_path(edge: &LayoutModelEdge, kind: Curve, start_trim: f64, end_trim: f64) -> RoutePath {
+    edge_path_through(edge, edge.points.clone(), kind, start_trim, end_trim)
+}
+
+/// [`edge_path`] for a caller that moved the ends of the route: along `points`.
+pub fn edge_path_through(
+    edge: &LayoutModelEdge,
+    points: Vec<RoutePoint>,
+    kind: Curve,
+    start_trim: f64,
+    end_trim: f64,
+) -> RoutePath {
+    draw_route(
+        points,
+        edge.curve.unwrap_or(kind),
+        start_trim,
+        end_trim,
+        edge.radius.unwrap_or(RADIUS),
+    )
+}
+
+/// Works on its own copy of the route.
+fn draw_route(
     route: Vec<RoutePoint>,
     kind: Curve,
     start_trim: f64,
     end_trim: f64,
+    radius: f64,
 ) -> RoutePath {
     let mut r = Legs::new(kind, route, start_trim, end_trim);
     let last = r.last;
@@ -463,7 +487,7 @@ pub fn draw_route(
         r.insert(1, r.x(0) + sdx * leaves, r.y(0) + sdy * leaves);
     }
     RoutePath {
-        d: draw(&mut r, kind),
+        d: draw(&mut r, kind, radius),
         sx,
         sy,
         sdx: -sdx,
@@ -508,7 +532,7 @@ impl Pen {
     }
 
     /// The rounded right-angle turn at point i.
-    fn corner(&mut self, r: &mut Legs, i: usize, kind: Curve) {
+    fn corner(&mut self, r: &mut Legs, i: usize, kind: Curve, radius: f64) {
         let ii = i as isize;
         let x = r.x(ii);
         let y = r.y(ii);
@@ -523,7 +547,7 @@ impl Pen {
             r.length(ii + 1)
         };
         if kind == Curve::Rounded {
-            before = RADIUS.min(before).min(after);
+            before = radius.min(before).min(after);
             after = before;
         }
         // A step curve turns at the point itself, as does a rounded corner of radius 0: a right
@@ -567,7 +591,7 @@ impl Pen {
 }
 
 /// The path data through a route's points: S-curves between offset points, corners rounded.
-fn draw(r: &mut Legs, kind: Curve) -> String {
+fn draw(r: &mut Legs, kind: Curve, radius: f64) -> String {
     let mut pen = Pen {
         b: PathBuilder::new().move_to(r.x(0), r.y(0)),
         at_x: r.x(0),
@@ -578,7 +602,7 @@ fn draw(r: &mut Legs, kind: Curve) -> String {
         if !r.straight(ii) {
             pen.sweep(r, i);
         } else if r.turns(ii) {
-            pen.corner(r, i, kind);
+            pen.corner(r, i, kind, radius);
         } else if !r.mid_run(ii) {
             pen.line_to(r.x(ii), r.y(ii));
         }

@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 
 use crate::model::{FlowModel, Vertex};
-use edges::{End, Heads, arrowheads, marker, marker_trim, route_path};
+use edges::{End, Heads, arrowheads, edge_path_through, marker, marker_trim};
 use naiad_core::shared::route::RoutePath;
 use prepare::prepare;
 pub use prepare::{EdgeView, Prepared};
@@ -355,7 +355,8 @@ pub fn layout_flowchart_in<'a>(
     warnings.extend(theme.inline().take());
     flow.graph.available_width = available_width;
     let engine = theme.engine();
-    let laid = naiad_core::layout::layout_with(engine, &flow.graph)?;
+    let mut laid = naiad_core::layout::layout_with(engine, &flow.graph)?;
+    laid.report(warnings);
     // Its warnings at layout, once per layout.
     let lanes = matches!(engine, naiad_core::layout::GraphEngine::Swimlane(_)).then(|| {
         let lanes = lanes::lanes_of(&laid, &flow);
@@ -776,8 +777,9 @@ fn edge_geom(sc: &Scene<'_, '_>, e: &EdgeView<'_>) -> Option<EdgeGeom> {
     } else {
         e.curve
     };
-    let path = route_path(
-        &points,
+    let path = edge_path_through(
+        route,
+        points.clone(),
         curve,
         marker_trim(e.start, &sc.paint.heads),
         marker_trim(e.end, &sc.paint.heads),

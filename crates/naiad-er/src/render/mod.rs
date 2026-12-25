@@ -21,6 +21,7 @@ use naiad_core::shared::document::{
     Palette, PaletteSlot, palette_slots, place_title, titled_view_box,
 };
 use naiad_core::shared::graph::{TagPaint, edge_label};
+use naiad_core::shared::route::edge_path;
 
 // The dash of a non-identifying line (v12 `.edge-pattern-dashed`, every theme).
 const DASH: &str = "8,8";
@@ -382,7 +383,14 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         && let Some(ends) = sc.paint.ends.as_ref()
     {
         let attrs = Attrs::new()
-            .with("d", s(route_path(&route.points)))
+            .with(
+                "d",
+                // The curve the layout asks for (grid, D878), else ER's own rounded legs.
+                s(match route.curve {
+                    Some(curve) => edge_path(route, curve, 0.0, 0.0).d,
+                    None => route_path(&route.points),
+                }),
+            )
             .with("stroke", s(stroke))
             .with("stroke-width", s(width))
             .with("stroke-dasharray", (!r.identifying).then(|| s(DASH)));

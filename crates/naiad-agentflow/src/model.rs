@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 use naiad_core::Severity;
 use naiad_core::jsnum::json_string;
 use naiad_core::preprocess::js_trim;
+use naiad_core::shared::pin::read_pin;
 use naiad_core::yaml::{YamlMap, YamlValue, get};
 use serde::Serialize;
 use serde::ser::SerializeMap;
@@ -104,6 +105,9 @@ pub struct Vertex {
         serialize_with = "serialize_meta"
     )]
     pub metadata: Option<YamlMap>,
+    /// Where the author pinned its top left corner (`@{ x, y }`).
+    #[serde(skip)]
+    pub pin: Option<naiad_core::layout::Point>,
     /// `click … href` URL.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
@@ -522,18 +526,6 @@ pub(crate) struct AgentflowBuilder {
     pub diags: Vec<Diag>,
 }
 
-/// Upstream's `readPin`: a node's shape data pins it when both `x` and `y` are integers of at
-/// most 1e9 either way. Only a layout like TALA reads pins, so the built-in engines only report
-/// a value that is no pin, a half pin included.
-fn pin_problem(doc: &YamlMap) -> Option<&'static str> {
-    let integer = |v: Option<&YamlValue>| matches!(v, Some(YamlValue::Number(n)) if n.fract() == 0.0 && n.abs() <= 1e9);
-    let (x, y) = (get(doc, "x"), get(doc, "y"));
-    if x.is_none() && y.is_none() || integer(x) && integer(y) {
-        return None;
-    }
-    Some("x and y must both be integers from -1e9 to 1e9")
-}
-
 impl AgentflowBuilder {
     pub fn new(options: BuilderOptions) -> Self {
         Self {
@@ -680,6 +672,7 @@ impl AgentflowBuilder {
                     props: Vec::new(),
                     ty: None,
                     metadata: None,
+                    pin: None,
                     link: None,
                     link_target: None,
                     parent: None,
@@ -730,11 +723,15 @@ impl AgentflowBuilder {
         self.data_pin(vi, &doc, at);
     }
 
-    /// `x` and `y` of one `@{ … }` block: a half pin is reported. Only a layout like TALA reads
-    /// pins, so the built-in engines only report a value that is no pin.
+    /// `x` and `y` of one `@{ … }` block: a whole pin sets the vertex's, a half one is reported.
     fn data_pin(&mut self, vi: usize, doc: &YamlMap, at: (usize, usize)) {
-        let Some(problem) = pin_problem(doc) else {
-            return;
+        let problem = match read_pin(doc) {
+            None => return,
+            Some(Ok(at)) => {
+                self.vertices[vi].pin = Some(at);
+                return;
+            }
+            Some(Err(problem)) => problem,
         };
         let id = self.vertices[vi].id.clone();
         self.warn(
@@ -1354,6 +1351,7 @@ impl AgentflowBuilder {
             props: Vec::new(),
             ty: None,
             metadata: None,
+            pin: None,
             link: None,
             link_target: None,
             parent: None,

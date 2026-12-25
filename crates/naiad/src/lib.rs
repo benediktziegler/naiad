@@ -63,8 +63,9 @@ pub struct Options {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_family: Option<serde_json::Value>,
     /// Mermaid's `layout`: the layout engine of graph diagrams (flowchart, class, state, er,
-    /// mindmap). naiad has upstream's built-in ones, `layered` (also called `dagre`) and
-    /// `compass` (any graph diagram may pick it), and the `tree` mindmaps lay out with by
+    /// mindmap, …). naiad has upstream's built-in ones, `layered` (also called `dagre`),
+    /// `compass` and `swimlane`, and `grid` (rows and columns, as `@mermaid-js/layout-grid`
+    /// has it: see [`grid`](Self::grid)), any of which a graph diagram may pick, and the `tree` mindmaps lay out with by
     /// default (also called `cose-bilkent`; `tidy-tree` warns `TIDY_TREE_NOT_INSTALLED`);
     /// any other name lays out with the diagram's default, with an `ELK_NOT_INSTALLED`
     /// warning for `elk` and `elk.*`, as Mermaid without `@mermaid-js/layout-elk`, or
@@ -294,6 +295,12 @@ pub struct Options {
     /// `flowchart` section.
     #[serde(deserialize_with = "null_is_default")]
     pub swimlane: naiad_core::layout::swimlane::SwimlaneSection,
+    /// The `grid` config section of `layout: grid`: `placements` (a map of ids to
+    /// `{ row, column, horizontalAlign, verticalAlign }`), `columns`, `rowGap`, `columnGap`,
+    /// `cellGap`, `containerPadding`, `titleGap`, `horizontalAlign`, `verticalAlign`, `curve`,
+    /// `edgeCornerRadius` and `lineHops` (default `arc`), as `@mermaid-js/layout-grid` reads it.
+    #[serde(deserialize_with = "null_is_default")]
+    pub grid: naiad_core::layout::grid::GridSection,
     /// The `agentflow` config section. Agentflow diagrams also read `padding`, `curve`,
     /// `inheritDir` and `subGraphTitleMargin` from the `flowchart` section, as upstream does.
     #[cfg(feature = "agentflow")]
@@ -593,6 +600,7 @@ impl Default for Options {
             #[cfg(feature = "usecase")]
             usecase: naiad_usecase::UsecaseConfig::default(),
             swimlane: naiad_core::layout::swimlane::SwimlaneSection::default(),
+            grid: naiad_core::layout::grid::GridSection::default(),
             #[cfg(feature = "agentflow")]
             agentflow: naiad_agentflow::AgentflowSection::default(),
             unknown_keys: Vec::new(),
@@ -900,8 +908,8 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &naiad_core::text::TableMeasurer,
                 &o.id,
                 match naiad_mindmap::engine_for(layout) {
-                    naiad_mindmap::Engine::Swimlane(_) => {
-                        naiad_mindmap::Engine::Swimlane(o.swimlane.tuning())
+                    naiad_mindmap::Engine::Graph(engine) => {
+                        naiad_mindmap::Engine::Graph(tuned(engine, o))
                     }
                     engine => engine,
                 },
@@ -994,12 +1002,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
-                match naiad_architecture::engine_for(layout) {
-                    naiad_core::layout::GraphEngine::Swimlane(_) => {
-                        naiad_core::layout::GraphEngine::Swimlane(o.swimlane.tuning())
-                    }
-                    engine => engine,
-                },
+                tuned(naiad_architecture::engine_for(layout), o),
                 layout,
             )
         }),
@@ -1404,23 +1407,43 @@ fn flowchart_config(o: &Options) -> std::borrow::Cow<'_, naiad_flowchart::Flowch
     }
 }
 
-/// Sets the graph layout engine `resolved` names on `theme`: `swimlane` takes its tuning from
-/// the `swimlane` section, whose `lineHops` (default `arc`) then sets the line-hop style of a
+/// `engine` with what its config section in `options` sets.
+fn tuned(
+    engine: naiad_core::layout::GraphEngine,
+    options: &Options,
+) -> naiad_core::layout::GraphEngine {
+    use naiad_core::layout::GraphEngine;
+    match engine {
+        GraphEngine::Swimlane(_) => GraphEngine::Swimlane(options.swimlane.tuning()),
+        GraphEngine::Grid(_) => options.grid.engine(),
+        engine => engine,
+    }
+}
+
+/// Sets the graph layout engine `resolved` names on `theme`. An engine with a config section
+/// (`swimlane`, `grid`) also has its `lineHops` (default `arc`) set the line-hop style of a
 /// graph diagram, as upstream's `hopStyle` reads the engine's section.
 fn apply_engine(
     theme: &mut naiad_core::theme::ThemeConfig,
     options: &Options,
     resolved: &source_config::Resolved,
 ) {
-    use naiad_core::layout::GraphEngine;
-    theme.engine = match GraphEngine::named(Some(&resolved.layout)) {
-        GraphEngine::Swimlane(_) => GraphEngine::Swimlane(options.swimlane.tuning()),
-        engine => engine,
+    if !resolved.graph {
+        return;
+    }
+    theme.engine = tuned(
+        naiad_core::layout::GraphEngine::named(Some(&resolved.layout)),
+        options,
+    );
+    let section = match resolved.layout.as_str() {
+        "swimlane" => Some(&options.swimlane.line_hops),
+        "grid" => Some(&options.grid.line_hops),
+        _ => None,
     };
-    if resolved.graph && resolved.layout == "swimlane" {
+    if let Some(own) = section {
         theme.line_hops = naiad_core::svg::HopStyle::with_section(
             options.line_hops.as_ref(),
-            options.swimlane.line_hops.as_ref(),
+            own.as_ref(),
             &serde_json::Value::String("arc".into()),
         );
     }

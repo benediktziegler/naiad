@@ -13,6 +13,7 @@ pub mod notes;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use naiad_core::layout::grid::set_placement_keys;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing,
@@ -957,14 +958,13 @@ fn layout_graph(
     let nodes = nodes
         .iter()
         .map(|v| LayoutNode {
-            shape: None,
             id: v.id.clone(),
             width: v.width,
             height: v.height,
             parent: v.parent.clone(),
             span: (v.is_oval() && sizing.oval_span)
                 .then(|| if across { v.height } else { v.width } / 2.0),
-            anchor_y: None,
+            ..LayoutNode::default()
         })
         .collect();
     let groups = boundaries
@@ -973,10 +973,7 @@ fn layout_graph(
             let titled = g.tab.is_some() || g.label.height > 0.0;
             let (pad, titled_top) = sizing.frame;
             LayoutGroup {
-                title_position: None,
                 id: g.id.clone(),
-                parent: None,
-                direction: None,
                 padding: Padding {
                     top: if titled { titled_top } else { pad },
                     right: pad,
@@ -989,6 +986,7 @@ fn layout_graph(
                         height: g.label.height,
                     })
                 }),
+                ..LayoutGroup::default()
             }
         })
         .collect();
@@ -1228,7 +1226,7 @@ pub fn prepare<'a>(
 /// When the layout engine refuses the graph.
 pub fn lay_out<'a>(
     prepared: Prepared<'a>,
-    engine: &dyn Fn(&LayoutGraph) -> Result<LayoutModel, LayoutError>,
+    engine: &mut dyn FnMut(&LayoutGraph) -> Result<LayoutModel, LayoutError>,
 ) -> Result<UsecaseLayout<'a>, LayoutError> {
     let (prepared, laid) = notes::place_notes(prepared, engine)?;
     if prepared.graph.grid.is_some() {
@@ -1253,10 +1251,29 @@ pub fn layout_usecase<'a>(
     measurer: &dyn Measurer,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<UsecaseLayout<'a>, LayoutError> {
-    let prepared = prepare(model, config, theme, measurer, None, warnings);
-    warnings.extend(theme.inline().take());
+    let mut prepared = prepare(model, config, theme, measurer, None, warnings);
     let engine = theme.engine();
-    lay_out(prepared, &|g| naiad_core::layout::layout_with(engine, g))
+    // `grid.placements` names actors, use cases, tables and boundaries by the ids written.
+    let authored: HashMap<&str, &str> = prepared
+        .layout_ids
+        .iter()
+        .map(|(id, layout_id)| (layout_id.as_str(), id.as_str()))
+        .chain(
+            model
+                .boundaries
+                .iter()
+                .map(|b| (b.ast_id.as_str(), b.id.as_str())),
+        )
+        .collect();
+    set_placement_keys(&mut prepared.graph, engine, |id| {
+        authored.get(id).map(|&id| id.to_owned())
+    });
+    warnings.extend(theme.inline().take());
+    lay_out(prepared, &mut |g| {
+        let mut laid = naiad_core::layout::layout_with(engine, g)?;
+        laid.report(warnings);
+        Ok(laid)
+    })
 }
 
 /// Every text the layout measures, with the SVG's quotes (upstream's `usecaseLabels`).

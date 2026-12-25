@@ -30,7 +30,7 @@ pub use render::{RenderContext, render_agentflow};
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::{Diagnostic, Error, Rendered, Severity};
 
 /// The diagram id, upstream's plugin id.
 pub const ID: &str = "agentflow";
@@ -115,7 +115,7 @@ pub fn render_preprocessed(
     );
     let mut warnings = diagnostics.clone();
     let laid = layout_agentflow(&model, config, &theme, measurer, &mut warnings).map_err(|e| {
-        diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+        diagnostics.push(e.into_diagnostic());
         Error::Parse {
             diagnostics: diagnostics.clone(),
         }
@@ -166,6 +166,6 @@ pub fn render_ascii_preprocessed(
         title.as_deref(),
         &mut warnings,
     )
-    .map_err(|e| Error::Internal { message: e.0 })?;
+    .map_err(|e| Error::Internal { message: e.message })?;
     Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

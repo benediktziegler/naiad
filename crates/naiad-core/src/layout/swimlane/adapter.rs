@@ -29,7 +29,7 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
     let mut ids = HashSet::new();
     let mut add = |id: &str, what: &str| {
         if !ids.insert(id.to_owned()) {
-            return Err(LayoutError(format!("duplicate {what} id '{id}'")));
+            return Err(LayoutError::new(format!("duplicate {what} id '{id}'")));
         }
         Ok(())
     };
@@ -52,16 +52,16 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
     let mut edges = HashSet::new();
     for e in &graph.edges {
         if !edges.insert(e.id.as_str()) {
-            return Err(LayoutError(format!("duplicate edge id '{}'", e.id)));
+            return Err(LayoutError::new(format!("duplicate edge id '{}'", e.id)));
         }
         if !ids.contains(&e.source) {
-            return Err(LayoutError(format!(
+            return Err(LayoutError::new(format!(
                 "edge '{}' has unknown source '{}'",
                 e.id, e.source
             )));
         }
         if !ids.contains(&e.target) {
-            return Err(LayoutError(format!(
+            return Err(LayoutError::new(format!(
                 "edge '{}' has unknown target '{}'",
                 e.id, e.target
             )));
@@ -78,14 +78,14 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
         format_args!("diagramPadding"),
     )?;
     if let Some(grid) = graph.grid {
-        return Err(LayoutError(format!(
+        return Err(LayoutError::new(format!(
             "grid is not supported by swimlane, got {}",
             crate::jsnum::to_string(grid)
         )));
     }
     let labels = graph.edges.iter().filter(|e| e.label.is_some()).count();
     if graph.nodes.len() + labels > LAYOUT_NODE_LIMIT || graph.edges.len() > LAYOUT_EDGE_LIMIT {
-        return Err(LayoutError(format!(
+        return Err(LayoutError::new(format!(
             "swimlane lays out at most {LAYOUT_NODE_LIMIT} nodes (an edge label counts as one) and {LAYOUT_EDGE_LIMIT} edges"
         )));
     }
@@ -352,6 +352,8 @@ fn routes(
                     y: l.y.unwrap_or(0.0),
                 });
             LayoutModelEdge {
+                curve: None,
+                radius: None,
                 id: e.id.clone(),
                 points,
                 label,
@@ -497,6 +499,7 @@ pub fn to_layout_model(graph: &LayoutGraph, data: &mut Layout) -> LayoutModel {
         }
     }
     let mut model = LayoutModel {
+        warnings: Vec::new(),
         width: 0.0,
         height: 0.0,
         nodes,

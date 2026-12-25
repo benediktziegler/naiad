@@ -48,13 +48,13 @@ pub fn ascii(
     // The width budget is the engine's available width, which tightens spacing and may turn
     // the layout.
     p.graph.available_width = options.max_width.map(f64::from);
-    let laid = lay_out(p, &layout)?;
+    let laid = lay_out(p, &mut layout)?;
     let repaired = repair_routes(
         &laid.prepared.graph,
         &laid.model,
         theme.limits().max_layout_work,
     )
-    .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
+    .ok_or_else(|| LayoutError::new("the drawing is too large to draw as text"))?;
     warnings.extend(ascii_warnings(model, &laid.prepared, config, theme.curve()));
     warnings.extend(route_warning(&repaired.unresolved, "relationships"));
     let text = draw::draw_usecase(

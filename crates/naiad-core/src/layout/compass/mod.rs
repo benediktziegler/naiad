@@ -81,16 +81,16 @@ fn check_edges(edges: &[LayoutEdge], ids: &HashSet<&str>) -> Result<(), LayoutEr
     let mut seen = HashSet::new();
     for e in edges {
         if !seen.insert(e.id.as_str()) {
-            return Err(LayoutError(format!("duplicate edge id '{}'", e.id)));
+            return Err(LayoutError::new(format!("duplicate edge id '{}'", e.id)));
         }
         if !ids.contains(e.source.as_str()) {
-            return Err(LayoutError(format!(
+            return Err(LayoutError::new(format!(
                 "edge '{}' has unknown source '{}'",
                 e.id, e.source
             )));
         }
         if !ids.contains(e.target.as_str()) {
-            return Err(LayoutError(format!(
+            return Err(LayoutError::new(format!(
                 "edge '{}' has unknown target '{}'",
                 e.id, e.target
             )));
@@ -123,7 +123,7 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
     let mut ids: HashSet<&str> = HashSet::new();
     let add = |id: &str, what: &str, ids: &mut HashSet<&str>| -> Result<(), LayoutError> {
         if ids.contains(id) {
-            return Err(LayoutError(format!("duplicate {what} id '{id}'")));
+            return Err(LayoutError::new(format!("duplicate {what} id '{id}'")));
         }
         Ok(())
     };
@@ -1197,6 +1197,8 @@ impl<'a> Pixels<'a> {
             .into_iter()
             .enumerate()
             .map(|(k, placed)| LayoutModelEdge {
+                curve: None,
+                radius: None,
                 id: self.graph.edges[k].id.clone(),
                 points: placed
                     .points
@@ -1230,6 +1232,7 @@ impl<'a> Pixels<'a> {
             })
             .collect();
         LayoutModel {
+            warnings: Vec::new(),
             width: self.bounds.x1 - self.bounds.x0 + 2.0 * pad,
             height: self.bounds.y1 - self.bounds.y0 + 2.0 * pad,
             nodes,

@@ -54,9 +54,7 @@ pub fn ascii(
     // Also refuses NaN sizes.
     let cells = laid.bounds.width * laid.bounds.height;
     if cells.is_nan() || cells > MAX_CELLS {
-        return Err(LayoutError(
-            "the drawing is too large to draw as text".into(),
-        ));
+        return Err(LayoutError::new("the drawing is too large to draw as text"));
     }
     let glyphs = options.glyphs();
     warnings.extend(warnings::ascii_warnings(model, &laid, glyphs, config));

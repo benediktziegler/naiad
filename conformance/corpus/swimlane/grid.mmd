@@ -1,0 +1,12 @@
+---
+config:
+  layout: grid
+---
+swimlane-beta LR
+  subgraph shop [Shop]
+    a[Order] --> b[Pack]
+  end
+  subgraph post [Post]
+    c[Deliver]
+  end
+  b --> c

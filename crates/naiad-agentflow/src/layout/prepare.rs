@@ -10,11 +10,13 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
+use naiad_core::layout::grid::LayoutPlacement;
 use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing, Padding,
     Size as LSize, TitlePosition,
 };
+use naiad_core::shared::pin::pinned_centre;
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
     Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
@@ -741,7 +743,6 @@ fn layout_graph(
         nodes: nodes
             .iter()
             .map(|n| LayoutNode {
-                anchor_y: None,
                 shape: Some(n.shape.clone()),
                 id: n.id.clone(),
                 width: n.w,
@@ -756,6 +757,24 @@ fn layout_graph(
                         sideways(flow_dir.of(n.parent.as_deref())),
                     )
                 }),
+                pin: n
+                    .vertex
+                    .and_then(|v| v.pin)
+                    .filter(|_| units.grid.is_none())
+                    .map(|at| {
+                        pinned_centre(
+                            at,
+                            LSize {
+                                width: n.w,
+                                height: n.h,
+                            },
+                        )
+                    }),
+                placement: n
+                    .vertex
+                    .and_then(|v| v.metadata.as_ref())
+                    .and_then(LayoutPlacement::from_shape_data),
+                ..LayoutNode::default()
             })
             .collect(),
         groups: groups
@@ -785,6 +804,12 @@ fn layout_graph(
                         width: g.label.width,
                         height: g.label.height,
                     }),
+                    placement: g
+                        .flow
+                        .metadata
+                        .as_ref()
+                        .and_then(LayoutPlacement::from_shape_data),
+                    order: None,
                 }
             })
             .collect(),

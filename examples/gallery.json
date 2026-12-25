@@ -15,7 +15,8 @@
       { "file": "flowchart/decision", "title": "A decision and a loop", "alt": "Flowchart with a decision and a loop" },
       { "file": "flowchart/pipeline", "title": "Subgraphs", "alt": "Flowchart with two subgraphs" },
       { "file": "flowchart/shapes", "title": "Node shapes", "alt": "Flowchart with classic and new node shapes" },
-      { "file": "flowchart/styled", "title": "Styles", "alt": "Flowchart with classDef styles and a styled link" }
+      { "file": "flowchart/styled", "title": "Styles", "alt": "Flowchart with classDef styles and a styled link" },
+      { "file": "flowchart/grid", "title": "Boxes placed by row and column", "alt": "Flowchart laid out on a grid: user, web app and API in the first row, cache and database below them, jobs in the third row" }
     ]
   },
   {

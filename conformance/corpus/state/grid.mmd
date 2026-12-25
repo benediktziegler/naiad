@@ -1,0 +1,14 @@
+---
+config:
+  layout: grid
+  grid:
+    columns: 2
+---
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Busy : job
+  Busy --> Idle : done
+  state Busy {
+    Load --> Work
+  }
+  Busy --> [*]

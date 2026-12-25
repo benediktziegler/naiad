@@ -41,7 +41,7 @@ pub fn ascii(
     p.graph.available_width = options.max_width.map(f64::from);
     let laid = layout(&p.graph)?;
     let repaired = repair_routes(&p.graph, &laid, theme.limits().max_layout_work)
-        .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
+        .ok_or_else(|| LayoutError::new("the drawing is too large to draw as text"))?;
     // The curve the config sets (D733): `requirement.curve`, else the root `curve`.
     warnings.extend(warnings::ascii_warnings(
         model,

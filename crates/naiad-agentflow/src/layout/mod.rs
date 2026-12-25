@@ -66,6 +66,7 @@ pub fn layout_agentflow_in<'a>(
     warnings.extend(theme.inline().take());
     flow.graph.available_width = available_width;
     let mut laid = naiad_core::layout::layout_with(theme.engine(), &flow.graph)?;
+    laid.report(warnings);
     if flow.graph.grid.is_none() {
         ends_on_outlines(&flow, &mut laid);
     }

@@ -1,0 +1,12 @@
+---
+config:
+  layout: grid
+---
+flowchart TB
+  A@{ row: 1, column: 1 } --> B@{ row: 1, column: 3 }
+  B -->|ships| C@{ row: 3, column: 3 }
+  C --> D@{ row: 3, column: 1 }
+  D --> A
+  A -.-> C
+  B ==> D
+  E --> E
