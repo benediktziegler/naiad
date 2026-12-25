@@ -258,7 +258,7 @@ pub fn render_block(
     let usage = Usage::of(layout);
     let mut paint = paints(ctx.theme, model, usage);
     let by_id = model_blocks(model);
-    let mut w = SvgWriter::new();
+    let mut w = SvgWriter::with_line_hops(ctx.theme.line_hops());
     let b = layout.bounds;
     let width = b.width.ceil().max(1.0);
     let height = b.height.ceil().max(1.0);

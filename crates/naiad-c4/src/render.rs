@@ -445,7 +445,7 @@ pub(crate) fn draw_scene(
 ) -> String {
     let family = theme.value("fontFamily");
     let mut scene = Scene {
-        w: SvgWriter::new(),
+        w: SvgWriter::with_line_hops(theme.line_hops()),
         view,
         paint,
         family,
