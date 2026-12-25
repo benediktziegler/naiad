@@ -690,7 +690,7 @@ pub fn render_architecture(
     let height = jsnum::max(1.0, y1 - y0);
     let font = theme.font();
     let font_size = theme.length("fontSize");
-    let mut w = SvgWriter::new();
+    let mut w = SvgWriter::with_line_hops(theme.line_hops());
     open_root(
         &mut w,
         &Root {

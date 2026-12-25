@@ -208,7 +208,7 @@ pub fn render_json(
     let layout = &laid.model;
     let placed = Placed::new(layout);
     let paint = paints(theme, boxes);
-    let mut w = SvgWriter::new();
+    let mut w = SvgWriter::with_line_hops(theme.line_hops());
     let up = |v: f64| naiad_core::jsnum::max(1.0, v.ceil());
     open_root(
         &mut w,
