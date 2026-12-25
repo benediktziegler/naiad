@@ -414,7 +414,7 @@ fn route(
     routing.route_all(warnings)?;
     labels::place_labels(graph, placed, &mut routing.edges, &routing.loop_labels);
     avoid::avoid_labels(&mut routing, graph, placed, warnings)?;
-    if routing.placing == Placing::Pinned {
+    if routing.pinned {
         apart::separate(graph, &mut routing);
     }
     let edges = routing.edges.into_iter().flatten().collect();
@@ -422,7 +422,8 @@ fn route(
 }
 
 /// Draws `graph` with its boxes at `placed`, for the `pinned` layout. Boxes may be anywhere, on
-/// top of each other too: an edge without a clear route is drawn straight, with a warning.
+/// top of each other too; `via` has the points each edge is to run through. An edge
+/// without a clear route is drawn straight, with a warning.
 ///
 /// # Errors
 ///
@@ -431,11 +432,11 @@ pub(super) fn draw_placed(
     graph: &LayoutGraph,
     placed: &PlacedBoxes,
     depth: &[usize],
-    limits: Limits,
+    via: &[Vec<Point>],
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<LayoutModel, LayoutError> {
-    let mut routing = Routing::start(graph, placed, depth, limits);
-    routing.placing = Placing::Pinned;
+    let limits = Limits::default();
+    let routing = Routing::start(graph, placed, depth, limits, Placing::Pinned(via));
     route(graph, placed, routing, warnings)
 }
 
@@ -466,7 +467,7 @@ pub fn layout_grid_within(
     let nested = nesting(graph)?;
     let laid = layout_containers(graph, &grid_settings(section), &nested, &placements)?;
     let placed = place(graph, &laid, &nested.depth);
-    let routing = Routing::start(graph, &placed, &nested.depth, limits);
+    let routing = Routing::start(graph, &placed, &nested.depth, limits, Placing::Grid);
     let mut model = route(graph, &placed, routing, &mut warnings)?;
     curve::draw_with(&mut model, section, &mut warnings);
     model.warnings = warnings;

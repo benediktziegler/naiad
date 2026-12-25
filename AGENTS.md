@@ -282,7 +282,8 @@ never written by hand.
 ## naiad's own layouts
 
 `layout: pinned` (`naiad_core::layout::pinned`) is naiad's own: Mermaid parses the pins
-(`A@{ x: 40, y: 120 }`) but has no layout that reads them, so there are no goldens. Two rules keep
+(`A@{ x: 40, y: 120 }`) and the path controls (`e1@{ from: right, via: [[200, 40]] }`,
+`shared::path_controls`) but has no layout that reads them, so there are no goldens. Two rules keep
 it an extension that breaks nothing:
 
 - A source must stay valid Mermaid, which draws it with the default layout; and naiad must draw

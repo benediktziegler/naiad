@@ -10,6 +10,7 @@
 
 use naiad_core::jsnum::json_string;
 use naiad_core::preprocess::js_trim;
+use naiad_core::shared::path_controls::PathControls;
 use naiad_core::shared::pin::read_pin;
 use std::collections::HashMap;
 
@@ -133,6 +134,9 @@ pub struct Edge {
     pub animation: Option<String>,
     /// `@{ step }`.
     pub step: Option<f64>,
+    /// `@{ from, to, via }`, which only naiad's `pinned` layout reads.
+    #[serde(skip)]
+    pub path: PathControls,
 }
 
 /// A `classDef`.
@@ -706,6 +710,7 @@ impl FlowBuilder {
     }
 
     fn edge_data(&mut self, ei: usize, doc: &YamlMap, at: (usize, usize)) {
+        self.edges[ei].path.read(doc);
         let id = self.edges[ei].id.clone();
         let mut drops = Vec::new();
         if let Some(animate) = get(doc, "animate") {
@@ -768,6 +773,7 @@ impl FlowBuilder {
             style: None,
             animate: None,
             animation: None,
+            path: PathControls::default(),
             step: None,
         };
         if let Some((text, kind)) = &info.text {

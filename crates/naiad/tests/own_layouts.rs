@@ -71,3 +71,25 @@ fn other_diagrams_do_not_have_the_layout() {
         assert_eq!(codes(&src), ["LAYOUT_UNKNOWN"], "{src}");
     }
 }
+
+#[test]
+fn path_controls_are_silent_without_the_layout() {
+    let options = naiad::Options::default();
+    let plain = "flowchart TB\n  A e1@--> B\n";
+    let steered = format!("{plain}  e1@{{ from: left, to: nowhere, via: [[400, 90]] }}\n");
+    assert_eq!(
+        naiad::render(plain, &options).unwrap(),
+        naiad::render(&steered, &options).unwrap()
+    );
+    assert!(codes(&steered).is_empty());
+    let pinned = format!("---\nconfig:\n  layout: pinned\n---\n{steered}");
+    assert_eq!(codes(&pinned), ["EDGE_PATH_INVALID"]);
+}
+
+#[test]
+fn a_point_in_a_box_is_reported() {
+    let src = "---\nconfig:\n  layout: pinned\n---\nflowchart TB\n  A e1@--> B\n  C\n  \
+               A@{ x: 0, y: 0 }\n  B@{ x: 600, y: 0 }\n  C@{ x: 300, y: 0 }\n  \
+               e1@{ via: [[320, 10]] }\n";
+    assert_eq!(codes(src), ["PINNED_PATH_IGNORED"]);
+}

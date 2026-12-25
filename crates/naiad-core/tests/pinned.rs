@@ -5,7 +5,7 @@
 use naiad_core::layout::pinned::{PIN_OVERLAP, layout_pinned};
 use naiad_core::layout::{
     LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing, Padding, Point,
-    Size, layout,
+    RoutePoint, Side, Size, layout,
 };
 
 /// xorshift: the same graphs on every run.
@@ -229,6 +229,100 @@ fn generated_graphs_keep_the_promises() {
     assert!(clear > 150, "{clear}");
     assert!(edges > 1_000, "{edges}");
     assert_eq!(shared, 0, "lines of unrelated edges lie on each other");
+}
+
+#[test]
+fn routes_keep_to_their_sides_and_points() {
+    const SIDES: [Side; 4] = [Side::Left, Side::Right, Side::Top, Side::Bottom];
+    let (mut sides, mut points, mut ignored) = (0, 0, 0);
+    for seed in 1..=400u64 {
+        let rng = &mut Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let mut g = graph(rng);
+        // Pins that never lie on each other, on a grid of cells larger than any node.
+        for (k, n) in g.nodes.iter_mut().enumerate() {
+            n.pin = n.pin.map(|_| Point {
+                x: 260.0 * (k % 4) as f64 + n.width / 2.0,
+                y: 200.0 * (k / 4) as f64 + n.height / 2.0,
+            });
+        }
+        let boxes_only = layout_pinned(&g).unwrap();
+        for e in &mut g.edges {
+            if rng.below(3) == 0 {
+                e.sides.source = Some(SIDES[rng.below(4)]);
+            }
+            if rng.below(3) == 0 {
+                e.sides.target = Some(SIDES[rng.below(4)]);
+            }
+            for _ in 0..rng.below(5).saturating_sub(2) {
+                e.via.push(Point {
+                    x: rng.below(1_000) as f64 - 60.0,
+                    y: rng.below(800) as f64 - 60.0,
+                });
+            }
+        }
+        let m = layout_pinned(&g).unwrap();
+        assert_eq!(m, layout_pinned(&g).unwrap());
+        for k in 0..g.nodes.len() {
+            let from = |m: &LayoutModel| (m.nodes[k].x - m.nodes[0].x, m.nodes[k].y - m.nodes[0].y);
+            let (a, b) = (from(&m), from(&boxes_only));
+            assert!(
+                (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6,
+                "seed {seed}: the paths moved n{k}"
+            );
+        }
+        if m.warnings.iter().any(|w| w.code.starts_with("PINNED_")) {
+            ignored += 1;
+            continue;
+        }
+        check(&g, &m, seed);
+        // Where the top level starts, from any node pinned there.
+        let top = g.nodes.iter().zip(&m.nodes).find_map(|(n, at)| {
+            let pin = n.pin.filter(|_| n.parent.is_none())?;
+            Some((at.x - pin.x, at.y - pin.y))
+        });
+        let on = |k: usize, p: RoutePoint, side: Side| {
+            let n = &m.nodes[k];
+            let b = around(n.x, n.y, n.width, n.height);
+            let off = match side {
+                Side::Left => p.x - b.0,
+                Side::Right => p.x - b.2,
+                Side::Top => p.y - b.1,
+                Side::Bottom => p.y - b.3,
+            };
+            off.abs() < 1e-6
+        };
+        let index = |id: &str| g.nodes.iter().position(|n| n.id == id).unwrap();
+        for (e, r) in g.edges.iter().zip(&m.edges) {
+            let (s, t) = (index(&e.source), index(&e.target));
+            if let Some(side) = e.sides.source {
+                assert!(on(s, r.points[0], side), "seed {seed}: {} {side:?}", e.id);
+                sides += 1;
+            }
+            if let Some(side) = e.sides.target {
+                let last = r.points[r.points.len() - 1];
+                assert!(on(t, last, side), "seed {seed}: {} {side:?}", e.id);
+                sides += 1;
+            }
+            let Some(start) =
+                top.filter(|_| g.nodes[s].parent.is_none() || g.nodes[t].parent.is_none())
+            else {
+                continue;
+            };
+            for v in &e.via {
+                let p = (start.0 + v.x, start.1 + v.y);
+                let met = r.points.windows(2).any(|w| {
+                    p.0 >= w[0].x.min(w[1].x) - 1e-6
+                        && p.0 <= w[0].x.max(w[1].x) + 1e-6
+                        && p.1 >= w[0].y.min(w[1].y) - 1e-6
+                        && p.1 <= w[0].y.max(w[1].y) + 1e-6
+                });
+                assert!(met, "seed {seed}: {} misses {p:?}: {:?}", e.id, r.points);
+                points += 1;
+            }
+        }
+    }
+    println!("sides {sides}, points {points}, ignored {ignored}");
+    assert!(sides > 200 && points > 30, "{sides} {points}");
 }
 
 #[test]

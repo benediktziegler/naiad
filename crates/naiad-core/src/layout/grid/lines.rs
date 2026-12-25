@@ -6,6 +6,7 @@
 
 use super::scene::{Kind, Rect, Scene, sort_numbers};
 use crate::jsnum::{cmp, max, min, sort_by};
+use crate::layout::Point;
 
 /// How far a port keeps from the corners of its box (v12's `ROUTE_CLEARANCE_PX`).
 pub(super) const CORNER: f64 = 6.0;
@@ -303,8 +304,28 @@ fn lane_tracks(scene: &Scene<'_>, coarse: bool) -> Vec<Track> {
 /// The lattice lines of `scene` and where they are open; `demands` is by box index. `coarse`
 /// lines are fewer, for a diagram whose lattice would be large: one lane in each gap, and
 /// through each box only its centre lines and the lines its edges ask for.
-pub(super) fn lattice_lines(scene: &Scene<'_>, demands: &[Demand], coarse: bool) -> Lines {
+///
+/// Both lines through each point of `through` (naiad's `pinned` layout; the grid has none) are
+/// among them.
+pub(super) fn lattice_lines(
+    scene: &Scene<'_>,
+    demands: &[Demand],
+    through: &[Point],
+    coarse: bool,
+) -> Lines {
     let mut tracks = box_tracks(scene, demands, coarse);
+    for p in through {
+        for (upright, at, on) in [(true, p.x, p.y), (false, p.y, p.x)] {
+            tracks.push(Track {
+                upright,
+                at,
+                lo: on,
+                hi: on,
+                solid: true,
+                rays: true,
+            });
+        }
+    }
     let free = lane_tracks(scene, coarse);
     let at = |tracks: &[Track], upright: bool| {
         tracks
