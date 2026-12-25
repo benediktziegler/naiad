@@ -64,7 +64,8 @@ The `grid` section also takes:
 This is Mermaid's own grid layout, so the same diagram draws the same in Mermaid once
 [`@mermaid-js/layout-grid`](https://www.npmjs.com/package/@mermaid-js/layout-grid) is registered.
 Mermaid without that package, and any diagram without `layout: grid`, ignores the cells and draws
-as before.
+as before. The one exception is a swimlane: with any other `layout`, `grid` included, Mermaid draws
+it without its lanes. Mermaid 11 also refuses a state diagram that names `grid`.
 
 ## Placing boxes at exact positions
 
