@@ -41,6 +41,10 @@ Every diagram type Mermaid 13 ships, and how each is checked against it.
 | architecture | Renders as SVG (`architecture-beta`, laid out by core's `compass` engine, or the layered one with `layout: layered`); matches upstream byte for byte on the corpus, on 471 generated parse cases and on 4,500 generated diagrams (SVG and warnings); icons other than the built-in pack come from the `iconPacks`, else draw its `?` square with a warning |
 | swimlane   | Renders, as SVG and text (`swimlane-beta`: a flowchart on core's `swimlane` layout, which any graph diagram may pick with `layout: swimlane`); matches upstream byte for byte on the corpus; past 200 nodes and edge labels or 120 edges the layout fails (upstream takes minutes well below that) |
 
+Graph diagrams (flowchart, swimlane, class, state, ER, requirement, use case, agentflow, JSON,
+mindmap and architecture) also draw with [`layout: grid`](layouts.md), byte for byte as Mermaid
+with `@mermaid-js/layout-grid`.
+
 Each ported file's header lists what it leaves out.
 
 ## Experimental diagrams

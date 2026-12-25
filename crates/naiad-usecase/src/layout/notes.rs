@@ -130,7 +130,7 @@ fn turned<'a>(prepared: &Prepared<'a>, ids: &HashSet<String>) -> Prepared<'a> {
 /// When the layout engine refuses a graph.
 pub fn place_notes<'a>(
     prepared: Prepared<'a>,
-    engine: &dyn Fn(&LayoutGraph) -> Result<LayoutModel, LayoutError>,
+    engine: &mut dyn FnMut(&LayoutGraph) -> Result<LayoutModel, LayoutError>,
 ) -> Result<(Prepared<'a>, LayoutModel), LayoutError> {
     let laid = engine(&prepared.graph)?;
     let first = away(&prepared, &laid);

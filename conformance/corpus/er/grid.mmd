@@ -1,0 +1,15 @@
+---
+config:
+  layout: grid
+  grid:
+    placements:
+      CUSTOMER: { row: 1, column: 1 }
+      ORDER: { row: 1, column: 2 }
+      LINE: { row: 2, column: 2 }
+      ADDRESS: { row: 2, column: 1 }
+---
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE : contains
+  CUSTOMER }|..|{ ADDRESS : uses
+  CUSTOMER { string name }

@@ -268,7 +268,8 @@ goldens changed, most of them through the new default theme. The changes, in nai
   even when `linkSchemes` lists them.
 - **Warnings.** Every `*_NOT_RENDERED` warning ends with "Use @mermaid-js/mermaid-max or see
   the v13 migration guide." (except an icon one while the icons extension draws). Layout
-  `tidy-tree` warns `TIDY_TREE_NOT_INSTALLED` and `grid` `GRID_NOT_INSTALLED`, as ELK does.
+  `tidy-tree` warns `TIDY_TREE_NOT_INSTALLED`, as ELK does. (`grid` warns `GRID_NOT_INSTALLED`
+  too, but naiad always has that layout: see "Grid layout".)
   A directive's unsafe keys are reported only when its JSON reads.
 - **Preprocess.** A `---` directly after the front-matter opener closes an empty block only
   when no other fence follows (D894). The YAML reader skips a document-start marker line.
@@ -1500,6 +1501,29 @@ port.
   free lane warn `ASCII_ROUTE`. `ASCII_DROPPED` warns once per kind, in this order: styles and
   classes, bold and italic text, business marks and icon, hollow and awesome actors, edge
   animation, the config keys text ignores, and accessibility text.
+
+## Grid layout (`@mermaid-js/layout-grid`)
+
+`layout: grid` is a package of its own upstream, registered with `registerLayoutLoaders`; naiad
+always has it (`naiad_core::layout::grid`, ported file by file from 13.0.0). The goldens are
+generated with the package registered.
+
+- Any graph diagram may pick it. Nodes and groups take a cell (`row`, `column` from 1, and
+  `horizontalAlign`, `verticalAlign`) from `grid.placements` by the id as written, and in
+  flowcharts, swimlanes and agentflows from `A@{ row: 1, column: 2 }`. The rest fill free cells
+  in source order. Without `layout: grid` the keys change nothing.
+- `grid` is not a key of core's config tree. `conformance/tools/config.mjs` adds the package's
+  config fragment, so a source that sets `grid` without the layout gives no
+  `CONFIG_UNKNOWN_KEY` in naiad (upstream warns while the package is not registered).
+- Errors: `GRID_INVALID_COORDINATE`, `GRID_CELL_ALIGNMENT_CONFLICT` and `GRID_ROUTE_NOT_FOUND`.
+  Warnings: `GRID_PLACEMENT_UNKNOWN_ID`, `GRID_PLACEMENT_EXTRA`, `GRID_ROUTE_THROUGH_LABEL` and
+  `GRID_ROUTE_BUDGET_EXHAUSTED`.
+- The router has budgets (`Limits`), so a large graph draws straight lines for what it did not
+  route rather than taking long.
+- Pins (`A@{ x: 40, y: 120 }`) are read by no built-in engine: `LAYOUT_PIN_IGNORED`, and
+  `LAYOUT_PORT_IGNORED` for edge ports outside the layered engine.
+- Checked on 500 random graphs (`conformance/engine/grid.json`) and on about 15,000 generated
+  drawings of every graph diagram with random `grid` sections.
 
 ## Swimlane layout (`layout/swimlane`, and `swimlane-beta`)
 

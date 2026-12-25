@@ -1,0 +1,14 @@
+{
+  "columns": 11,
+  "rows": 17,
+  "warnings": [
+    {
+      "code": "PIN_INVALID",
+      "message": "Node \"check\": x and y must both be integers from -1e9 to 1e9; this block does not pin it."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output lays out with the built-in layered engine; layout \"grid\" is not used."
+    }
+  ]
+}

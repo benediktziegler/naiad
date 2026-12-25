@@ -524,7 +524,7 @@ pub fn ascii(
     model: &JsonModel,
     options: &Options,
     theme: &Theme,
-    engine: GraphEngine,
+    engine: &GraphEngine,
     ascii: &AsciiOptions,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<String, LayoutError> {
@@ -542,9 +542,7 @@ pub fn ascii(
     )?;
     let drawing = cell_drawing(&laid.json.boxes, &laid.model, &model.direction);
     if too_large(&drawing) {
-        return Err(LayoutError(
-            "the drawing is too large to draw as text".into(),
-        ));
+        return Err(LayoutError::new("the drawing is too large to draw as text"));
     }
     let aliases = laid
         .json

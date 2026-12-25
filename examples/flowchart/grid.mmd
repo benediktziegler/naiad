@@ -1,0 +1,17 @@
+---
+config:
+  layout: grid
+---
+flowchart TB
+  user([User])@{ row: 1, column: 1 }
+  web[Web app]@{ row: 1, column: 2 }
+  api[API]@{ row: 1, column: 3 }
+  cache[(Cache)]@{ row: 2, column: 2 }
+  db[(Database)]@{ row: 2, column: 3 }
+  jobs[[Jobs]]@{ row: 3, column: 3 }
+  user --> web -->|HTTPS| api
+  web --> cache
+  api --> cache
+  api --> db
+  jobs --> db
+  jobs -.->|refresh| cache

@@ -27,8 +27,53 @@ const TIGHT_PAD: f64 = 0.6;
 
 /// A graph the engine cannot lay out.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("layout: {0}")]
-pub struct LayoutError(pub String);
+#[error("{}{message}", if code.is_none() { "layout: " } else { "" })]
+pub struct LayoutError {
+    /// What went wrong.
+    pub message: String,
+    /// The diagnostic code when the author's source or options are at fault (upstream's
+    /// `SEMANTIC` errors, such as `GRID_ROUTE_NOT_FOUND`).
+    pub code: Option<&'static str>,
+}
+
+impl LayoutError {
+    /// A malformed graph.
+    pub fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            code: None,
+        }
+    }
+
+    /// An error in what the author asked for.
+    pub fn semantic(code: &'static str, message: String) -> Self {
+        Self {
+            message,
+            code: Some(code),
+        }
+    }
+
+    /// The error as a diagnostic: its own code, or `LAYOUT_FAILED`.
+    pub fn into_diagnostic(self) -> crate::Diagnostic {
+        crate::Diagnostic::error(
+            self.code.unwrap_or("LAYOUT_FAILED"),
+            self.message,
+            crate::Range::default(),
+        )
+    }
+
+    /// The render's error, `diagnostics` being what the render has found so far: what the
+    /// author can mend is a parse error, any other failure an internal one.
+    pub fn into_error(self, mut diagnostics: Vec<crate::Diagnostic>) -> crate::Error {
+        if self.code.is_none() {
+            return crate::Error::Internal {
+                message: self.to_string(),
+            };
+        }
+        diagnostics.push(self.into_diagnostic());
+        crate::Error::Parse { diagnostics }
+    }
+}
 
 /// v12's spacing defaults: node, rank and edge spacing, and diagram padding.
 pub const V12_SPACING: (f64, f64, f64, f64) = (50.0, 50.0, 20.0, 8.0);
@@ -82,7 +127,7 @@ fn tighten(graph: &LayoutGraph, dir: Dir) -> LayoutModel {
 /// only on failure).
 pub(super) fn finite(value: f64, what: std::fmt::Arguments<'_>) -> Result<(), LayoutError> {
     if !value.is_finite() || value < 0.0 {
-        return Err(LayoutError(format!(
+        return Err(LayoutError::new(format!(
             "{what} must be a finite number >= 0, got {}",
             crate::jsnum::to_string(value)
         )));
@@ -94,7 +139,7 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
     let mut ids = HashSet::new();
     let mut add = |id: &str, what: &str| {
         if !ids.insert(id.to_owned()) {
-            return Err(LayoutError(format!("duplicate {what} id '{id}'")));
+            return Err(LayoutError::new(format!("duplicate {what} id '{id}'")));
         }
         Ok(())
     };
@@ -108,7 +153,7 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
         if let Some(anchor) = n.anchor_y {
             finite(anchor, format_args!("anchorY of node '{}'", n.id))?;
             if anchor > n.height {
-                return Err(LayoutError(format!(
+                return Err(LayoutError::new(format!(
                     "anchorY of node '{}' lies below its box",
                     n.id
                 )));
@@ -129,16 +174,16 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
     let mut edges = HashSet::new();
     for e in &graph.edges {
         if !edges.insert(e.id.as_str()) {
-            return Err(LayoutError(format!("duplicate edge id '{}'", e.id)));
+            return Err(LayoutError::new(format!("duplicate edge id '{}'", e.id)));
         }
         if !ids.contains(&e.source) {
-            return Err(LayoutError(format!(
+            return Err(LayoutError::new(format!(
                 "edge '{}' has unknown source '{}'",
                 e.id, e.source
             )));
         }
         if !ids.contains(&e.target) {
-            return Err(LayoutError(format!(
+            return Err(LayoutError::new(format!(
                 "edge '{}' has unknown target '{}'",
                 e.id, e.target
             )));
@@ -163,7 +208,7 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
     if let Some(g) = graph.grid
         && g != 1.0
     {
-        return Err(LayoutError(format!(
+        return Err(LayoutError::new(format!(
             "grid must be 1 (character cells), got {}",
             crate::jsnum::to_string(g)
         )));
@@ -939,6 +984,8 @@ fn run(
             y: ce.label_y + pad,
         });
         let mut model = LayoutModelEdge {
+            curve: None,
+            radius: None,
             id: e.id.clone(),
             points: if grid != 0.0 {
                 onto_cells(points, source, target, grid)
@@ -964,6 +1011,7 @@ fn run(
         edges.push(model);
     }
     let mut laid = LayoutModel {
+        warnings: Vec::new(),
         width: total.0 + 2.0 * margin,
         height: total.1 + 2.0 * margin,
         nodes,
@@ -1409,6 +1457,8 @@ fn onto_cells(points: Vec<RoutePoint>, from: Side, to: Side, grid: f64) -> Vec<R
 
 fn loop_model(points: Vec<RoutePoint>, label: Option<Point>, side: Side) -> LayoutModelEdge {
     LayoutModelEdge {
+        curve: None,
+        radius: None,
         id: String::new(),
         points,
         label,

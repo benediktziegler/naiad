@@ -6,5 +6,6 @@ pub mod config;
 pub mod document;
 pub mod generic_types;
 pub mod graph;
+pub mod pin;
 pub mod route;
 pub mod shapes;

@@ -99,9 +99,7 @@ pub fn render_preprocessed(
                 "The diagram is nested too deeply to draw.",
                 Range::default(),
             ),
-            StateLayoutError::Layout(e) => {
-                Diagnostic::error("LAYOUT_FAILED", e.0, Range::default())
-            }
+            StateLayoutError::Layout(e) => e.into_diagnostic(),
         });
         Error::Parse {
             diagnostics: diagnostics.clone(),

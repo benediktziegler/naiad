@@ -27,6 +27,7 @@ nav = [
     { "Images" = "features/images.md" },
     { "Themes" = "features/themes.md" },
     { "Config in the diagram" = "features/config.md" },
+    { "Layouts" = "features/layouts.md" },
     { "Security" = "features/security.md" },
     { "Icons" = "features/icons.md" },
     { "Limits" = "features/limits.md" },

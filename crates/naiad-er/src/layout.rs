@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use naiad_core::Diagnostic;
 use naiad_core::config::ConfigLengths;
+use naiad_core::layout::grid::set_placement_keys;
 use naiad_core::layout::units::{EngineMetrics, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeHeads, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
@@ -198,9 +199,20 @@ pub fn layout_er<'a>(
     units: &UnitProfile,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<ErLayout<'a>, LayoutError> {
-    let er = prepare(model, config, theme, measurer, units, warnings);
+    let mut er = prepare(model, config, theme, measurer, units, warnings);
+    // `grid.placements` names entities and subgraphs as written.
+    set_placement_keys(&mut er.graph, theme.engine(), |id| {
+        match id.strip_prefix("n:") {
+            Some(name) => Some(name.to_owned()),
+            None => {
+                let own = model.subgraphs.iter().find(|s| s.id == id);
+                own.map(|s| s.name.clone())
+            }
+        }
+    });
     warnings.extend(theme.inline().take());
-    let model = naiad_core::layout::layout_with(theme.engine(), &er.graph)?;
+    let mut model = naiad_core::layout::layout_with(theme.engine(), &er.graph)?;
+    model.report(warnings);
     Ok(ErLayout { model, er })
 }
 
@@ -789,13 +801,11 @@ fn layout_graph(
         nodes: entities
             .iter()
             .map(|e| LayoutNode {
-                anchor_y: None,
                 id: e.id.clone(),
                 width: e.width,
                 height: e.height,
                 parent: e.parent.clone(),
-                span: None,
-                shape: None,
+                ..LayoutNode::default()
             })
             .collect(),
         groups: groups
@@ -803,7 +813,6 @@ fn layout_graph(
             .map(|g| {
                 let titled = g.label.height > 0.0;
                 LayoutGroup {
-                    title_position: None,
                     id: g.id.clone(),
                     parent: g.parent.clone(),
                     direction: g.subgraph.direction.as_deref().map(dir_of),
@@ -812,6 +821,7 @@ fn layout_graph(
                         width: g.label.width,
                         height: g.label.height,
                     }),
+                    ..LayoutGroup::default()
                 }
             })
             .collect(),

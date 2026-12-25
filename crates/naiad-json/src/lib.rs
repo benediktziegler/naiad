@@ -88,12 +88,11 @@ fn parsed(src: &str, pre: &Preprocessed) -> Result<(JsonModel, Vec<Diagnostic>),
 }
 
 fn layout_failed(mut diagnostics: Vec<Diagnostic>, e: naiad_core::layout::LayoutError) -> Error {
-    let code = if e.0 == layout::ROUTING_LIMIT {
-        "LAYOUT_LIMIT"
+    diagnostics.push(if e.message == layout::ROUTING_LIMIT {
+        Diagnostic::error("LAYOUT_LIMIT", e.message, Range::default())
     } else {
-        "LAYOUT_FAILED"
-    };
-    diagnostics.push(Diagnostic::error(code, e.0, Range::default()));
+        e.into_diagnostic()
+    });
     Error::Parse { diagnostics }
 }
 
@@ -165,10 +164,10 @@ pub fn render_ascii_preprocessed(
         &mut warnings,
     )
     .map_err(|e| {
-        if e.0 == layout::ROUTING_LIMIT {
+        if e.message == layout::ROUTING_LIMIT {
             layout_failed(warnings.clone(), e)
         } else {
-            Error::Internal { message: e.0 }
+            Error::Internal { message: e.message }
         }
     })?;
     let text = ascii::ascii(
@@ -179,6 +178,6 @@ pub fn render_ascii_preprocessed(
         ascii,
         &mut warnings,
     )
-    .map_err(|e| Error::Internal { message: e.0 })?;
+    .map_err(|e| Error::Internal { message: e.message })?;
     Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

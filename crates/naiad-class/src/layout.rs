@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use naiad_core::Diagnostic;
+use naiad_core::layout::grid::set_placement_keys;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup,
@@ -692,13 +693,11 @@ fn layout_graph(
         })
     };
     let node = |id: &str, width: f64, height: f64, parent: &Option<String>| LayoutNode {
-        anchor_y: None,
         id: id.to_owned(),
         width,
         height,
         parent: parent.clone(),
-        span: None,
-        shape: None,
+        ..LayoutNode::default()
     };
     let mut nodes: Vec<LayoutNode> = boxes
         .iter()
@@ -723,10 +722,8 @@ fn layout_graph(
             .map(|g| {
                 let titled = g.label.height > 0.0;
                 LayoutGroup {
-                    title_position: None,
                     id: g.layout_id.clone(),
                     parent: g.parent.clone(),
-                    direction: None,
                     padding: Padding {
                         top: group_pad.1,
                         right: group_pad.0,
@@ -734,6 +731,7 @@ fn layout_graph(
                         left: group_pad.0,
                     },
                     title: titled.then(|| size(&g.label)),
+                    ..LayoutGroup::default()
                 }
             })
             .collect(),
@@ -794,8 +792,13 @@ pub fn layout_class<'a>(
     measurer: &dyn Measurer,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<ClassLayout<'a>, LayoutError> {
-    let class = prepare(model, config, theme, measurer, warnings);
+    let mut class = prepare(model, config, theme, measurer, warnings);
+    // `c:`, `s:`, `t:` and `i:` (class, namespace, note, interface) before the id as written.
+    set_placement_keys(&mut class.graph, theme.engine(), |id| {
+        id.split_once(':').map(|(_, id)| id.to_owned())
+    });
     warnings.extend(theme.inline().take());
-    let laid = naiad_core::layout::layout_with(theme.engine(), &class.graph)?;
+    let mut laid = naiad_core::layout::layout_with(theme.engine(), &class.graph)?;
+    laid.report(warnings);
     Ok(ClassLayout { model: laid, class })
 }

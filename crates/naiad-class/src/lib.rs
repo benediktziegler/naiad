@@ -27,7 +27,7 @@ pub use render::{RenderContext, render_class};
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::{Error, Rendered, Severity};
 
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "class";
@@ -93,7 +93,7 @@ pub fn render_preprocessed(
     );
     let mut warnings = diagnostics.clone();
     let laid = layout_class(&model, config, &theme, measurer, &mut warnings).map_err(|e| {
-        diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+        diagnostics.push(e.into_diagnostic());
         Error::Parse {
             diagnostics: diagnostics.clone(),
         }

@@ -21,6 +21,7 @@ pub use outline::{Arc, Bounds, Outline, arc_box, bang_outline, cloud_outline, ou
 pub use parser::{ParseOptions, detect, parse, parse_with};
 pub use render::{ICON_NOT_RENDERED, render_mindmap};
 
+use naiad_core::layout::GraphEngine;
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig, tables};
@@ -38,9 +39,9 @@ pub const MINDMAP_CONFIG_IGNORED: &str = "MINDMAP_CONFIG_IGNORED";
 /// `tidy-tree`, which is not registered, ELK and unknown names).
 pub fn engine_for(layout: Option<&str>) -> Engine {
     match layout {
-        Some("layered" | "dagre") => Engine::Layered,
-        Some("compass") => Engine::Compass,
-        Some("swimlane") => Engine::Swimlane(naiad_core::layout::swimlane::Tuning::default()),
+        Some("layered" | "dagre" | "compass" | "swimlane" | "grid") => {
+            Engine::Graph(GraphEngine::named(layout))
+        }
         _ => Engine::Tree,
     }
 }
@@ -128,12 +129,10 @@ pub fn render_with_engine(
             .into_iter()
             .map(|m| Diagnostic::warning(MINDMAP_CONFIG_IGNORED, m, Range::default())),
     );
-    let laid =
-        layout_mindmap(&model, padding, max_width, engine, &theme, measurer).map_err(|e| {
-            Error::Internal {
-                message: e.to_string(),
-            }
-        })?;
+    let mut laid = layout_mindmap(&model, padding, max_width, &engine, &theme, measurer)
+        .map_err(|e| e.into_error(diagnostics.clone()))?;
+    diagnostics.extend(theme.inline().take());
+    laid.laid.report(&mut diagnostics);
     if let Some(bad) = first_non_finite(&laid) {
         return Err(naiad_core::svg::non_finite_error(bad));
     }

@@ -9,6 +9,7 @@
   "dependencies": {
     "@mermaid-js/language-service": "13.0.0",
     "@mermaid-js/language-service-monaco": "13.0.0",
+    "@mermaid-js/layout-grid": "13.0.0",
     "@mermaid-js/plugin-icons": "13.0.0",
     "mermaid": "13.0.0",
     "monaco-editor": "0.52.2"

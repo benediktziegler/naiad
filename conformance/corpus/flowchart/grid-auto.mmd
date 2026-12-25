@@ -1,0 +1,9 @@
+---
+config:
+  layout: grid
+---
+flowchart LR
+  start([Start]) --> check{Valid?}
+  check -->|yes| save[(Store)] --> done((Done))
+  check -->|no| fix[Fix it] --> check
+  save --> audit[Audit] & mail[Mail]

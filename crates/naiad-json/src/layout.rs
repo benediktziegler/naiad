@@ -679,13 +679,14 @@ pub fn layout_json(
     theme: &Theme,
     measurer: &dyn Measurer,
     metrics: &Metrics,
-    engine: GraphEngine,
+    engine: &GraphEngine,
     available_width: Option<f64>,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<JsonLayout, LayoutError> {
     let mut json = prepare_json(model, options, theme, measurer, metrics, warnings);
     json.graph.available_width = available_width;
-    let laid = layout_with(engine, &json.graph)?;
+    let mut laid = layout_with(engine, &json.graph)?;
+    laid.report(warnings);
     let aligned = align_ranks(laid, &json.graph.edges);
     let model = if metrics.grid.is_none() {
         let specs = crate::alias_route::alias_specs(&json.boxes, dir_of(&model.direction));
@@ -695,7 +696,7 @@ pub fn layout_json(
             metrics.diagram_padding,
             theme.limits().max_layout_work,
         )
-        .ok_or_else(|| LayoutError(ROUTING_LIMIT.into()))?
+        .ok_or_else(|| LayoutError::new(ROUTING_LIMIT))?
     } else {
         aligned
     };

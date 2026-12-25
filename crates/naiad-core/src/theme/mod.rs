@@ -1658,8 +1658,8 @@ impl Theme {
     }
 
     /// The graph layout engine the render's `layout` picks.
-    pub fn engine(&self) -> crate::layout::GraphEngine {
-        self.engine
+    pub fn engine(&self) -> &crate::layout::GraphEngine {
+        &self.engine
     }
 
     /// The root `curve` ([`ThemeConfig::curve`]).
@@ -1761,7 +1761,7 @@ impl Theme {
             literal: config.literal,
             vars: !config.no_css_variables,
             line_hops: config.line_hops,
-            engine: config.engine,
+            engine: config.engine.clone(),
             limits: config.limits,
             security_level,
             link_schemes: config.link_schemes.clone(),

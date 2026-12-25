@@ -23,7 +23,7 @@ use crate::layout::shapes::metrics;
 use crate::layout::{AgentflowLayout, EdgeView, GroupView, Prepared, View};
 use crate::model::AgentflowModel;
 use naiad_core::shared::arrowheads::{End, Heads, arrowheads, marker, marker_trim};
-use naiad_core::shared::route::{Curve, route_path};
+use naiad_core::shared::route::{Curve, edge_path};
 use shapes::{draw_card_trim, draw_shape, uses_plain};
 
 /// v12's frame stroke width.
@@ -499,8 +499,8 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         e.curve
     };
     let heads = sc.paint.heads;
-    let path = route_path(
-        &route.points,
+    let path = edge_path(
+        route,
         curve,
         marker_trim(e.start, &heads),
         marker_trim(e.end, &heads),

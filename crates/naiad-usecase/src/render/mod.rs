@@ -27,7 +27,7 @@ use crate::layout::{
 use crate::model::{LabelType, UsecaseModel};
 use glyphs::{AWESOME_SILHOUETTE, HOLLOW_BODY, HOLLOW_HEAD, STICK_FIGURE, glyph_path};
 use markers::{End, HeadPaint, marker, marker_trim};
-use naiad_core::shared::route::{Curve, route_path};
+use naiad_core::shared::route::{Curve, edge_path};
 
 /// An icon actor's icon was not drawn: naiad has no icons extension.
 pub const ICON_NOT_RENDERED: &str = "ICON_NOT_RENDERED";
@@ -638,7 +638,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         } else {
             sc.p.curve
         };
-        let path = route_path(&route.points, curve, marker_trim(start), marker_trim(end));
+        let path = edge_path(route, curve, marker_trim(start), marker_trim(end));
         let mut attrs = Attrs::new()
             .with("d", s(path.d.clone()))
             .with("stroke-dasharray", e.dotted.then(|| s(DASH)));

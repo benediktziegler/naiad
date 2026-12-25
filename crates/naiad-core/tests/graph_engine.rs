@@ -2,10 +2,11 @@
 //! `conformance/engine/graph.json` (`layered`), `conformance/engine/sides.json` (`layered` with
 //! named sides drawn by `honour_sides`), `conformance/engine/ports.json` (`layered` with edge
 //! ports, then `honour_sides`), `conformance/engine/compass.json` (`compass`) and
-//! `conformance/engine/tree.json` (`tree`); regenerate them with
+//! `conformance/engine/tree.json` (`tree`) and `conformance/engine/grid.json` (`grid`); regenerate them with
 //! `node conformance/tools/engine-graph.mjs`.
 
 use naiad_core::layout::compass::layout_compass;
+use naiad_core::layout::grid::{LayoutPlacement, Limits, layout_grid_within};
 use naiad_core::layout::sides::honour_sides;
 use naiad_core::layout::units::CELL_ENGINE;
 use naiad_core::layout::{
@@ -13,7 +14,12 @@ use naiad_core::layout::{
     EdgeSides, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
     LayoutNode, LayoutSpacing, Padding, Side, Size, TitlePosition, layout, layout_tree,
 };
+use naiad_core::shared::route::curve_kind;
+use naiad_core::yaml::{YamlMap, YamlValue};
 use serde_json::Value;
+
+/// An engine, given a case's graph and the case.
+type Engine = fn(&LayoutGraph, &Value) -> Result<LayoutModel, LayoutError>;
 
 /// A number; JSON writes an infinity as `null`.
 fn f(v: &Value) -> f64 {
@@ -71,6 +77,9 @@ fn graph(g: &Value) -> LayoutGraph {
             .iter()
             .map(|n| LayoutNode {
                 shape: None,
+                placement: placement(&n["placement"]),
+                order: n["order"].as_u64().map(|o| o as usize),
+                pin: None,
                 anchor_y: n.get("anchorY").map(f),
                 id: string(&n["id"]).unwrap(),
                 width: f(&n["width"]),
@@ -135,6 +144,8 @@ fn graph(g: &Value) -> LayoutGraph {
                 },
                 title: size(&x["title"]),
                 title_position: x["titlePosition"].as_str().and_then(TitlePosition::parse),
+                placement: placement(&x["placement"]),
+                order: x["order"].as_u64().map(|o| o as usize),
             })
             .collect(),
         spacing: spacing(&g["spacing"]),
@@ -150,6 +161,27 @@ fn graph(g: &Value) -> LayoutGraph {
         metrics: g.get("metrics").map(|_| CELL_ENGINE),
         grid: g.get("grid").map(f),
     }
+}
+
+/// A placement, read as the diagrams read it: from a node's shape data.
+fn placement(v: &Value) -> Option<LayoutPlacement> {
+    fn yaml(v: &Value) -> YamlValue {
+        match v {
+            Value::Null => YamlValue::Null,
+            Value::Bool(b) => YamlValue::Bool(*b),
+            Value::Number(n) => YamlValue::Number(n.as_f64().unwrap()),
+            Value::String(s) => YamlValue::String(s.clone()),
+            Value::Array(a) => YamlValue::Seq(a.iter().map(yaml).collect()),
+            Value::Object(o) => YamlValue::Map(map(o)),
+        }
+    }
+    fn map(o: &serde_json::Map<String, Value>) -> YamlMap {
+        o.iter().map(|(k, v)| (k.clone(), yaml(v))).collect()
+    }
+    let data = v.as_object()?;
+    let mut p = LayoutPlacement::from_shape_data(&map(data)).unwrap_or_default();
+    p.key = string(&v["key"]);
+    Some(p)
 }
 
 fn side(s: &str) -> Side {
@@ -172,10 +204,10 @@ fn point(v: &Value) -> Option<(f64, f64)> {
     v.as_array().map(|a| (f(&a[0]), f(&a[1])))
 }
 
-fn run(case: &Value, engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError>) -> Vec<String> {
+fn run(case: &Value, engine: Engine) -> Vec<String> {
     let g = graph(&case["graph"]);
     let out = &case["out"];
-    let model = match (engine(&g), out["error"].as_str()) {
+    let model = match (engine(&g, case), out["error"].as_str()) {
         (Err(err), Some(theirs)) if err.to_string() == theirs => return Vec::new(),
         (Err(err), _) => return vec![format!("error {err} vs {out}")],
         (Ok(_), Some(theirs)) => return vec![format!("laid out, upstream threw {theirs}")],
@@ -253,10 +285,30 @@ fn run(case: &Value, engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError
             why.push(format!("edge {} ports: {:?} vs {ports:?}", m.id, m.ports));
         }
     }
+    // The `grid` engine's own: its warnings, and the curve it asks for.
+    if let Some(theirs) = out["warnings"].as_array() {
+        let ours: Vec<Value> = model
+            .warnings
+            .iter()
+            .map(|w| serde_json::json!([w.code, w.message]))
+            .collect();
+        if ours != *theirs {
+            why.push(format!("warnings {ours:?} vs {theirs:?}"));
+        }
+        for (m, e) in model.edges.iter().zip(out["edges"].as_array().unwrap()) {
+            let curve = m.curve.map(|c| curve_kind(e["curve"].as_str(), None) == c);
+            if m.radius != e["radius"].as_f64() || (e["curve"] != "curved" && curve != Some(true)) {
+                why.push(format!(
+                    "edge {}: {:?} {:?} vs {e}",
+                    m.id, m.curve, m.radius
+                ));
+            }
+        }
+    }
     why
 }
 
-fn check(name: &str, engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError>) {
+fn check(name: &str, engine: Engine) {
     let path = format!(
         "{}/../../conformance/engine/{name}.json",
         env!("CARGO_MANIFEST_DIR")
@@ -291,15 +343,15 @@ fn check(name: &str, engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError
 
 #[test]
 fn matches_upstream() {
-    check("graph", layout);
+    check("graph", |g, _| layout(g));
 }
 
 #[test]
 fn compass_matches_upstream() {
-    check("compass", layout_compass);
+    check("compass", |g, _| layout_compass(g));
 }
 
-fn layered_then_sides(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
+fn layered_then_sides(graph: &LayoutGraph, _: &Value) -> Result<LayoutModel, LayoutError> {
     layout(graph).map(|model| honour_sides(graph, model))
 }
 
@@ -315,5 +367,22 @@ fn layered_holds_ports_as_upstream() {
 
 #[test]
 fn tree_matches_upstream() {
-    check("tree", layout_tree);
+    check("tree", |g, _| layout_tree(g));
+}
+
+#[test]
+fn grid_matches_upstream() {
+    check("grid", |g, case| {
+        let mut limits = Limits::default();
+        if let Some(given) = case.get("limits") {
+            let n = |key: &str| given[key].as_u64().unwrap() as usize;
+            limits = Limits {
+                vertices: n("vertices"),
+                search: n("search"),
+                enough: n("enough"),
+                total: n("total"),
+            };
+        }
+        layout_grid_within(g, &case["section"], limits)
+    });
 }

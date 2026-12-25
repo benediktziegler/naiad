@@ -152,6 +152,30 @@ flowchart TB
 
 <a href="../examples/flowchart/styled.png"><img src="../examples/flowchart/styled.png" alt="Flowchart with classDef styles and a styled link" width="370"></a>
 
+### Boxes placed by row and column
+
+```
+---
+config:
+  layout: grid
+---
+flowchart TB
+  user([User])@{ row: 1, column: 1 }
+  web[Web app]@{ row: 1, column: 2 }
+  api[API]@{ row: 1, column: 3 }
+  cache[(Cache)]@{ row: 2, column: 2 }
+  db[(Database)]@{ row: 2, column: 3 }
+  jobs[[Jobs]]@{ row: 3, column: 3 }
+  user --> web -->|HTTPS| api
+  web --> cache
+  api --> cache
+  api --> db
+  jobs --> db
+  jobs -.->|refresh| cache
+```
+
+<a href="../examples/flowchart/grid.png"><img src="../examples/flowchart/grid.png" alt="Flowchart laid out on a grid: user, web app and API in the first row, cache and database below them, jobs in the third row" width="640"></a>
+
 ## Sequence diagrams
 
 ### Activations, a loop and a note

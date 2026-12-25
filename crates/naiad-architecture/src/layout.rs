@@ -237,9 +237,9 @@ fn level(e: &LayoutEdge) -> bool {
 /// The graph laid out. Outside a flow engine, a level edge's label first takes no room: where
 /// every such edge then runs straight the labels sit on them; else only those that ran straight
 /// leave their room out.
-fn laid_out(engine: GraphEngine, graph: LayoutGraph) -> Result<LayoutModel, LayoutError> {
-    // `layered` reads no side: the lines are drawn again from theirs on its model (D503, D718).
-    if matches!(engine, GraphEngine::Layered) {
+fn laid_out(engine: &GraphEngine, graph: LayoutGraph) -> Result<LayoutModel, LayoutError> {
+    // `layered` and `grid` read no side: the lines are drawn again from theirs on its model (D503, D718).
+    if matches!(engine, GraphEngine::Layered | GraphEngine::Grid(_)) {
         let model = naiad_core::layout::layout_with(engine, &graph)?;
         return Ok(naiad_core::layout::sides::honour_sides(&graph, model));
     }
@@ -285,7 +285,7 @@ pub fn layout_architecture(
     model: &ArchitectureModel,
     icon_size: f64,
     padding: f64,
-    engine: GraphEngine,
+    engine: &GraphEngine,
     theme: &Theme,
     measurer: &dyn Measurer,
 ) -> Result<ArchitectureLayout, LayoutError> {

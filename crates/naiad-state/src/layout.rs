@@ -222,6 +222,7 @@ pub fn layout_state<'a>(
     }
     let mut laid = naiad_core::layout::layout_with(theme.engine(), &prepared.graph)
         .map_err(StateLayoutError::Layout)?;
+    laid.report(warnings);
     let views: Vec<Pseudo<'_>> = prepared
         .nodes
         .iter()
@@ -885,20 +886,38 @@ fn layout_graph(
             mixed.insert(p);
         }
     }
+    // Document order, for `grid` (D879): a composite sits among its sibling states, and its
+    // regions follow it. Notes carry none, and come after.
+    let regions: HashMap<&str, &Vec<String>> = sc
+        .regions_of
+        .iter()
+        .map(|(parent, regions)| (parent.as_str(), regions))
+        .collect();
+    let mut order: HashMap<&str, usize> = HashMap::new();
+    for state in &model.states {
+        let own = regions
+            .get(state.id.as_str())
+            .into_iter()
+            .copied()
+            .flatten();
+        for id in std::iter::once(&state.id).chain(own) {
+            order.insert(id, order.len());
+        }
+    }
     LayoutGraph {
         align: Vec::new(),
         direction: root,
         nodes: nodes
             .iter()
             .map(|n| LayoutNode {
-                shape: None,
-                anchor_y: None,
                 id: n.id.clone(),
                 width: n.w,
                 height: n.h,
                 parent: n.parent.clone(),
                 // Round shapes take every edge at the middle of a side.
                 span: matches!(n.shape, Shape::Start | Shape::End | Shape::Choice).then_some(0.0),
+                order: order.get(n.id.as_str()).copied(),
+                ..LayoutNode::default()
             })
             .collect(),
         groups: groups
@@ -943,6 +962,8 @@ fn layout_graph(
                         width: g.label.width,
                         height: g.label.height,
                     }),
+                    placement: None,
+                    order: order.get(g.id.as_str()).copied(),
                 }
             })
             .collect(),

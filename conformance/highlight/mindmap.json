@@ -23,6 +23,7 @@
   "corpus/mindmap/err-unclosed-shape.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"],[6,"delimiter"],[7,"string"]],[]],
   "corpus/mindmap/err-unclosed-string.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"],[6,"delimiter"],[7,"string"]],[]],
   "corpus/mindmap/front-matter.mmd": [[[0,"annotation"]],[[0,"variable"],[5,""]],[[0,"variable"],[6,""]],[[0,"variable"],[9,""]],[[0,"variable"],[11,""]],[[0,"annotation"]],[[0,"keyword"]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[[0,""],[4,"variable"]],[]],
+  "corpus/mindmap/grid.mmd": [[[0,"annotation"]],[[0,"variable"],[6,""]],[[0,"variable"],[8,""]],[[0,"variable"],[6,""]],[[0,"variable"],[11,""]],[[0,"annotation"]],[[0,"keyword"]],[[0,""],[2,"variable"],[6,"delimiter"],[8,"string"],[12,"delimiter"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[[0,""],[4,"variable"]],[[0,""],[4,"variable"]],[]],
   "corpus/mindmap/header-trailing.mmd": [[[0,"keyword"],[7,""]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[]],
   "corpus/mindmap/hexagon-wide.mmd": [[[0,"keyword"]],[[0,""],[2,"delimiter"],[4,"string"],[60,"delimiter"]],[[0,""],[4,"delimiter"],[6,"string"],[7,"delimiter"]],[]],
   "corpus/mindmap/icon-before-node.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"],[9,"string"],[19,"delimiter"]],[[0,""],[2,"variable"]],[]],

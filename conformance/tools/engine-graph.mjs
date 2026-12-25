@@ -2,7 +2,9 @@
 // `layered` engine (`@mermaid-js/core/layout`), with groups, labels, self-loops, end labels and
 // markers, every direction and routing, width budgets and the character grid, so the Rust port
 // can be checked against it bit for bit. Also conformance/engine/tree.json: random trees and
-// forests (with cycles, labels and groups) laid out by the `tree` engine.
+// forests (with cycles, labels and groups) laid out by the `tree` engine, and
+// conformance/engine/grid.json: graphs with row and column placements laid out by
+// `@mermaid-js/layout-grid`.
 //
 //   cd conformance/tools && npm ci && node engine-graph.mjs
 import { writeFileSync } from 'node:fs';
@@ -352,3 +354,114 @@ for (let c = 0; c < 300; c++) {
 }
 writeFileSync(join(here, '..', 'engine', 'ports.json'), JSON.stringify(portCases) + '\n');
 console.log(`${portCases.length} ports cases, ${portCases.filter((c) => c.out.error).length} errors`);
+
+// ---- grid --------------------------------------------------------------------------------
+// Random graphs with placements, laid out by `@mermaid-js/layout-grid`. `laidOut` calls the
+// engine with the graph alone, so the context and the limits come in through a closure.
+const { layoutGrid } = await import(
+  pathToFileURL(join(here, 'node_modules/@mermaid-js/layout-grid/dist/grid.js')).href
+);
+const { LIMITS } = await import(
+  pathToFileURL(join(here, 'node_modules/@mermaid-js/layout-grid/dist/router.js')).href
+);
+const H = ['left', 'center', 'right', 'middle'];
+const V = ['top', 'center', 'bottom', 'middle'];
+const grids = [];
+for (let c = 0; c < 500; c++) {
+  // A few graphs with more edges than the router lets turn anywhere (64).
+  const large = c % 50 === 48;
+  const size = (lo, hi) => Math.round((lo + rand() * (hi - lo)) * 100) / 100;
+  const n = large ? int(40, 70) : int(0, c < 100 ? 6 : 16);
+  const bad = c % 25 === 24;
+  const span = int(1, 5);
+  const coordinate = () =>
+    bad && pick(0.05) ? any(['2', 1.5, null, true, [1], { a: 1 }, 1e300]) : int(pick(0.1) ? -3 : 1, span);
+  const placement = () => {
+    const p = {};
+    if (pick(0.6)) p.row = coordinate();
+    if (pick(0.6)) p.column = coordinate();
+    if (pick(0.2)) p.horizontalAlign = any(H);
+    if (pick(bad ? 0.2 : 0.01)) p.verticalAlign = any(V);
+    return p;
+  };
+  const density = any([0, 0.3, 0.8, 1]);
+  const groupCount = c % 3 === 0 ? 0 : int(0, 4);
+  const groups = [];
+  for (let j = 0; j < groupCount; j++) {
+    const pad = () => any([0, 10, 20, 35]);
+    const g = { id: `g${j}`, padding: { top: pad(), right: pad(), bottom: pad(), left: pad() } };
+    if (j > 0 && pick(0.4)) g.parent = `g${int(0, j - 1)}`;
+    if (pick(0.7)) g.title = { width: size(20, 300), height: any([0, 18, 40]) };
+    if (pick(0.4)) g.titlePosition = any(TITLE_AT);
+    if (pick(density)) g.placement = placement();
+    groups.push(g);
+  }
+  const nodes = [];
+  for (let i = 0; i < n; i++) {
+    const node = { id: `n${i}`, width: size(0, 160), height: size(pick(0.2) ? 0 : 20, 90) };
+    if (pick(0.5)) node.width = Math.round(node.width);
+    if (groupCount > 0 && pick(0.6)) node.parent = pick(0.05) ? 'nowhere' : `g${int(0, groupCount - 1)}`;
+    if (pick(density)) node.placement = placement();
+    if (node.placement && pick(0.1)) node.placement.key = any(['shared', 'other']);
+    nodes.push(node);
+  }
+  if (pick(0.2)) for (const x of [...nodes, ...groups]) if (pick(0.8)) x.order = int(0, n);
+  const ids = [...nodes.map((x) => x.id), ...(pick(0.4) ? groups.map((g) => g.id) : [])];
+  const edges = [];
+  const m = ids.length === 0 ? 0 : large ? int(66, 110) : int(0, Math.round(n * 1.6));
+  for (let k = 0; k < m; k++) {
+    const last = edges[edges.length - 1];
+    const source = any(ids);
+    const e = { id: `e${k}`, source, target: pick(0.08) ? source : any(ids), minLen: 1 };
+    // Parallel and reverse edges.
+    if (last && pick(0.15)) [e.source, e.target] = pick(0.5) ? [last.source, last.target] : [last.target, last.source];
+    if (pick(0.35)) e.label = { width: size(5, 160), height: size(10, 40) };
+    if (pick(0.1)) e.startLabel = { width: size(10, 40), height: size(10, 20) };
+    if (pick(0.1)) e.endLabel = { width: size(10, 40), height: size(10, 20) };
+    edges.push(e);
+  }
+  const graph = {
+    direction: any(DIRS),
+    nodes,
+    edges,
+    groups,
+    spacing: { node: 50, rank: 50, edge: 20 },
+    diagramPadding: any([0, 8, 12.5]),
+  };
+  if (pick(0.7)) graph.headRoom = 7;
+  const section = {};
+  const length = () => (pick(0.1) ? any([-1, '20', null]) : any([0, 10, 30, 50, 77.7, 120]));
+  for (const key of ['rowGap', 'columnGap', 'cellGap', 'containerPadding', 'titleGap'])
+    if (pick(0.2)) section[key] = length();
+  if (pick(0.3)) section.columns = any([1, 2, 3.7, 10, 1000]);
+  if (pick(0.2)) section.horizontalAlign = any(H);
+  if (pick(0.2)) section.verticalAlign = any(V);
+  if (pick(0.2)) section.curve = any(['linear', 'basis', 'step', 'stepAfter', 'rounded', 'wavy', 3, ['step']]);
+  if (pick(0.2)) section.edgeCornerRadius = any([0, 2.5, 12, -1, '5']);
+  if (pick(0.3)) {
+    section.placements = {};
+    for (let k = int(1, 4); k > 0; k--) {
+      const key = any([...ids, ...ids, 'shared', 'other', 'unknown', '__proto', 'g0']);
+      section.placements[key] = pick(0.2) ? [placement(), placement()] : placement();
+    }
+  }
+  const test = { graph: structuredClone(graph), section: structuredClone(section) };
+  // Small limits, for direct routes and coarse lines.
+  if (c % 20 === 7) test.limits = { ...LIMITS, total: int(0, 300) };
+  if (c % 20 === 17) test.limits = { ...LIMITS, vertices: int(20, 1500), enough: int(0, 50) };
+  const warnings = [];
+  const ctx = { config: { grid: section }, warn: (w) => warnings.push([w.code, w.message]) };
+  let drawn;
+  test.out = laidOut((g) => (drawn = layoutGrid(g, ctx, test.limits ?? LIMITS)), graph);
+  if (drawn) {
+    test.out.warnings = warnings;
+    test.out.edges.forEach((e, k) => {
+      const edge = drawn.edges.get(edges[k].id);
+      Object.assign(e, { curve: edge.curve, radius: edge.radius });
+    });
+  }
+  grids.push(test);
+}
+writeFileSync(join(here, '..', 'engine', 'grid.json'), JSON.stringify(grids) + '\n');
+const errors = grids.filter((c) => c.out.error);
+console.log(`${grids.length} grids, ${errors.length} errors`);

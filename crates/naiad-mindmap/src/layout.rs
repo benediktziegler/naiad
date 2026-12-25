@@ -5,10 +5,13 @@
 //! Measures every node, builds the graph the layout engine gets and lays it out: with core's
 //! two-sided `tree` engine by default, with the layered engine when `layout` asks for it.
 
+use std::collections::HashMap;
+
 use naiad_core::jsnum;
+use naiad_core::layout::grid::set_placement_keys;
 use naiad_core::layout::{
-    Dir, LayoutEdge, LayoutError, LayoutGraph, LayoutModel, LayoutNode, LayoutSpacing, Point,
-    layout as layered, layout_tree,
+    Dir, GraphEngine, LayoutEdge, LayoutError, LayoutGraph, LayoutModel, LayoutNode, LayoutSpacing,
+    Point, layout_tree, layout_with,
 };
 use naiad_core::preprocess::js_trim;
 use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
@@ -18,18 +21,13 @@ use crate::model::{MindmapModel, Shape};
 use crate::outline::{Outline, bang_outline, cloud_outline, outline_box};
 
 /// The layout engine a render uses.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Engine {
-    /// The swimlane engine (`swimlane`), which any graph diagram may pick, with the `swimlane`
-    /// section's tuning.
-    Swimlane(naiad_core::layout::swimlane::Tuning),
     /// Core's two-sided tree (the default, and its alias `cose-bilkent`).
     #[default]
     Tree,
-    /// The layered engine (`layered`, `dagre`).
-    Layered,
-    /// The grid engine (`compass`), which any graph diagram may pick.
-    Compass,
+    /// One of the engines any graph diagram may pick.
+    Graph(GraphEngine),
 }
 
 /// One shape's metrics (v12's lengths).
@@ -418,7 +416,7 @@ pub fn layout_mindmap(
     model: &MindmapModel,
     padding: f64,
     max_width: f64,
-    engine: Engine,
+    engine: &Engine,
     theme: &Theme,
     measurer: &dyn Measurer,
 ) -> Result<MindmapLayout, LayoutError> {
@@ -458,7 +456,7 @@ pub fn layout_mindmap(
         });
         edges.push(EdgeView { id, child: i });
     }
-    let graph = LayoutGraph {
+    let mut graph = LayoutGraph {
         // v12 handed its engines `TB`; `tree` takes no direction.
         direction: Dir::TB,
         nodes: nodes
@@ -483,9 +481,19 @@ pub fn layout_mindmap(
     };
     let laid = match engine {
         Engine::Tree => layout_tree(&graph)?,
-        Engine::Layered => layered(&graph)?,
-        Engine::Compass => naiad_core::layout::compass::layout_compass(&graph)?,
-        Engine::Swimlane(tuning) => naiad_core::layout::swimlane::layout_swimlane(&graph, tuning)?,
+        Engine::Graph(engine) => {
+            // `grid.placements` names nodes as written; a repeated id takes its entries in order.
+            let ids: HashMap<&str, &str> = model
+                .nodes
+                .iter()
+                .rev()
+                .map(|n| (n.ast.as_str(), n.id.as_str()))
+                .collect();
+            set_placement_keys(&mut graph, engine, |id| {
+                ids.get(id).map(|&id| id.to_owned())
+            });
+            layout_with(engine, &graph)?
+        }
     };
     Ok(MindmapLayout { laid, nodes, edges })
 }

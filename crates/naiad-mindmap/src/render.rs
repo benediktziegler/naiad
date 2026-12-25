@@ -446,6 +446,10 @@ fn basis(pts: &[RoutePoint]) -> PathBuilder {
 
 /// The `d` of a routed edge.
 fn edge_path(route: &LayoutModelEdge) -> String {
+    // The curve the layout asks for (grid, D878) draws the route as it is.
+    if let Some(curve) = route.curve {
+        return naiad_core::shared::route::edge_path(route, curve, 0.0, 0.0).d;
+    }
     let pts = &route.points;
     if pts.len() > 2 {
         return basis(pts).done();

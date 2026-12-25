@@ -138,6 +138,6 @@ pub fn render_ascii_preprocessed(
     let mut warnings = diagnostics;
     let title = pre.front_matter.as_ref().and_then(|f| f.title.as_deref());
     let text = ascii::ascii(&model, config, &theme, ascii, title, &mut warnings)
-        .map_err(|e| Error::Internal { message: e.0 })?;
+        .map_err(|e| Error::Internal { message: e.message })?;
     Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

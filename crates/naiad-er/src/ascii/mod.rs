@@ -88,7 +88,7 @@ pub fn ascii(
     };
     let glyphs = options.glyphs();
     let repaired = repair_routes(&laid.er.graph, &laid.model, theme.limits().max_layout_work)
-        .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
+        .ok_or_else(|| LayoutError::new("the drawing is too large to draw as text"))?;
     warnings.extend(warnings::ascii_warnings(model, &laid.er));
     // The title's formatting is one more warning of the same kind, after the drawing's (D82).
     let emphasis = title_emphasis(title, theme, warnings);

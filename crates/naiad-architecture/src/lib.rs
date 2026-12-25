@@ -56,13 +56,12 @@ pub const ARCHITECTURE_CONFIG_IGNORED: &str = "ARCHITECTURE_CONFIG_IGNORED";
 pub const ARCHITECTURE_PLACEMENT_IGNORED: &str = "ARCHITECTURE_PLACEMENT_IGNORED";
 
 /// The engine a `layout` name lays an architecture diagram out with: the layered engine for
-/// `layered` and `dagre`, the swimlane engine for `swimlane` (with the default tuning), else
-/// `compass` (the default, and the stand-in for ELK and unknown
-/// names).
+/// `layered` and `dagre`, the swimlane and grid engines for `swimlane` and `grid` (with the
+/// default tuning and settings), else `compass` (the default, and the stand-in for ELK and
+/// unknown names).
 pub fn engine_for(layout: Option<&str>) -> GraphEngine {
     match layout {
-        Some("layered" | "dagre") => GraphEngine::Layered,
-        Some("swimlane") => GraphEngine::Swimlane(naiad_core::layout::swimlane::Tuning::default()),
+        Some("layered" | "dagre" | "swimlane" | "grid") => GraphEngine::named(layout),
         _ => GraphEngine::Compass,
     }
 }
@@ -137,9 +136,9 @@ pub fn render_with_engine(
     render_with_layout(src, pre, config, theme, measurer, id, engine, None)
 }
 
-/// The `layered` and `dagre` layouts, which rank services down the flow.
+/// The `layered`, `dagre` and `grid` layouts, which place services by their own rules.
 fn flow_engine(layout: Option<&str>) -> bool {
-    matches!(layout, Some("layered" | "dagre"))
+    matches!(layout, Some("layered" | "dagre" | "grid"))
 }
 
 /// What a flow engine leaves out of the graph's placement, as one
@@ -178,7 +177,7 @@ fn placement_ignored(model: &ArchitectureModel, layout: Option<&str>) -> Option<
 }
 
 /// [`render_with_engine`], naming the `layout` the engine came from, for the warning on what a
-/// flow engine (`layered`, `dagre`) leaves out.
+/// flow engine (`layered`, `dagre`, `grid`) leaves out.
 ///
 /// # Errors
 ///
@@ -202,13 +201,11 @@ pub fn render_with_layout(
     let (icon_size, padding) = config.lengths(&mut diagnostics);
     diagnostics.extend(config.settings_ignored());
     let theme = Theme::with_tables(theme, &[&tables::ARCHITECTURE], id, &mut diagnostics);
+    let laid = layout_architecture(&model, icon_size, padding, &engine, &theme, measurer);
+    diagnostics.extend(theme.inline().take());
     diagnostics.extend(placement_ignored(&model, layout));
-    let laid =
-        layout_architecture(&model, icon_size, padding, engine, &theme, measurer).map_err(|e| {
-            Error::Internal {
-                message: e.to_string(),
-            }
-        })?;
+    let mut laid = laid.map_err(|e| e.into_error(diagnostics.clone()))?;
+    laid.laid.report(&mut diagnostics);
     if let Some(bad) = first_non_finite(&laid) {
         return Err(naiad_core::svg::non_finite_error(bad));
     }

@@ -10,6 +10,7 @@
 
 use naiad_core::jsnum::json_string;
 use naiad_core::preprocess::js_trim;
+use naiad_core::shared::pin::read_pin;
 use std::collections::HashMap;
 
 use naiad_core::Severity;
@@ -83,19 +84,9 @@ pub struct Vertex {
     /// Its shape data, merged over every `@{ … }` (upstream's `metadata`).
     #[serde(serialize_with = "naiad_core::yaml::serialize_map")]
     pub metadata: Option<YamlMap>,
-}
-
-/// Upstream's `readPin` (`@mermaid-js/shared/layout/pin`): a node's shape data pins it when
-/// both `x` and `y` are integers of at most 1e9 either way (D784, as D2 checks `top` and
-/// `left`). Only a layout like TALA reads pins, so the built-in engines only report a value that
-/// is no pin, a half pin included.
-fn pin_problem(doc: &YamlMap) -> Option<&'static str> {
-    let integer = |v: Option<&YamlValue>| matches!(v, Some(YamlValue::Number(n)) if n.fract() == 0.0 && n.abs() <= 1e9);
-    let (x, y) = (get(doc, "x"), get(doc, "y"));
-    if x.is_none() && y.is_none() || integer(x) && integer(y) {
-        return None;
-    }
-    Some("x and y must both be integers from -1e9 to 1e9")
+    /// Where the author pinned its top left corner (`@{ x, y }`).
+    #[serde(skip)]
+    pub pin: Option<naiad_core::layout::Point>,
 }
 
 impl Vertex {
@@ -600,7 +591,7 @@ impl FlowBuilder {
             }
         };
         let mut errors = Vec::new();
-        let pin_problem = doc.as_ref().and_then(pin_problem);
+        let pin = doc.as_ref().and_then(read_pin);
         {
             let vertex = &mut self.vertices[vi];
             if let Some(label) = &parts.label {
@@ -701,7 +692,10 @@ impl FlowBuilder {
         for message in errors {
             self.error("UNKNOWN_SHAPE", message, at);
         }
-        if let Some(problem) = pin_problem {
+        if let Some(Ok(at)) = pin {
+            self.vertices[vi].pin = Some(at);
+        }
+        if let Some(Err(problem)) = pin {
             let id = self.vertices[vi].id.clone();
             self.warn(
                 "PIN_INVALID",

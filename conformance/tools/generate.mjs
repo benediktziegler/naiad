@@ -21,11 +21,15 @@
 // A configured case whose config has `iconPacks` (`[{ name, icons }]`, Iconify JSON) renders
 // with `@mermaid-js/plugin-icons` and those packs registered, on a Mermaid instance of its own;
 // naiad reads the same key as `Options::icon_packs`.
+//
+// Every instance has `@mermaid-js/layout-grid` registered, as naiad always has `layout: grid`;
+// it changes no diagram that does not name the layout.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mermaid, { createMermaid } from 'mermaid';
 import { icons } from '@mermaid-js/plugin-icons';
+import gridLayouts from '@mermaid-js/layout-grid';
 
 // Gantt charts read the local time zone; naiad works in UTC.
 process.env.TZ = 'UTC';
@@ -48,9 +52,12 @@ const ASCII = new Set(['flowchart', 'swimlane', 'sequence', 'er', 'info', 'packe
 function withIcons(packs) {
   const m = createMermaid();
   m.registerPlugins([icons]);
+  m.registerLayoutLoaders(gridLayouts);
   m.registerIconPacks(packs);
   return m;
 }
+
+mermaid.registerLayoutLoaders(gridLayouts);
 
 let count = 0;
 const diagrams = new Set(

@@ -314,7 +314,11 @@ def render(
     (``"arc"``, ``"gap"`` or ``False``, beating the root ``lineHops``),
     ``ignoreCrossLaneEdges``, ``optimizeRanksByCrossings`` and ``automaticLaneOrdering``,
     and for ``swimlane-beta`` its ``theme``, ``layout``, ``look``, ``useMaxWidth`` and
-    ``useWidth`` beat the ``flowchart`` section's; ``treeView`` takes ``useMaxWidth``,
+    ``useWidth`` beat the ``flowchart`` section's; ``grid``, read by ``layout: "grid"``,
+    takes ``placements`` (ids to ``{"row": 1, "column": 2}``, with ``horizontalAlign`` and
+    ``verticalAlign``), ``columns``, ``rowGap``, ``columnGap``, ``cellGap``,
+    ``containerPadding``, ``titleGap``, ``horizontalAlign``, ``verticalAlign``, ``curve``,
+    ``edgeCornerRadius`` and ``lineHops``; ``treeView`` takes ``useMaxWidth``,
     ``rowIndent``, ``paddingX``, ``paddingY``, ``lineThickness``, ``showIcons``,
     ``defaultIconPack``, ``filenameIcons`` and ``extensionIcons``; ``agentflow`` takes
     ``nodeSpacing``, ``rankSpacing``, ``wrappingWidth``, ``minNodeWidth``,
