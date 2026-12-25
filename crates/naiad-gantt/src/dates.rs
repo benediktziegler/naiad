@@ -404,6 +404,26 @@ pub fn iso_date(t: Time) -> String {
     out
 }
 
+/// [`iso_date`] in `buffer`: `None` for an invalid date and a year that is not of four digits.
+pub fn iso_date_in(t: Time, buffer: &mut [u8; 10]) -> Option<&str> {
+    let x = time::fields(t).filter(|x| (1000.0..=9999.0).contains(&x.year))?;
+    let (year, month, day) = (x.year as u32, x.month as u32 + 1, x.date as u32);
+    let digit = |n: u32| b'0' + (n % 10) as u8;
+    *buffer = [
+        digit(year / 1000),
+        digit(year / 100),
+        digit(year / 10),
+        digit(year),
+        b'-',
+        digit(month / 10),
+        digit(month),
+        b'-',
+        digit(day / 10),
+        digit(day),
+    ];
+    std::str::from_utf8(buffer).ok()
+}
+
 // ---- parsing ---------------------------------------------------------------------------------
 
 /// The fields a parse format reads.
@@ -932,6 +952,20 @@ mod tests {
     use super::*;
 
     const NOW: Time = time::REFERENCE_NOW;
+
+    #[test]
+    fn the_date_in_a_buffer_is_the_date() {
+        let mut buffer = [0; 10];
+        let first = time::utc(990.0, 0.0, 1.0, 5.0, 0.0, 0.0, 0.0);
+        for n in 0..3_400 {
+            let t = add_days(first, f64::from(n) * 971.0);
+            let year = time::fields(t).unwrap().year;
+            let day = iso_date_in(t, &mut buffer).map(str::to_owned);
+            let whole = (1000.0..=9999.0).contains(&year);
+            assert_eq!(day, whole.then(|| iso_date(t)));
+        }
+        assert_eq!(iso_date_in(f64::NAN, &mut buffer), None);
+    }
 
     #[test]
     fn formats_and_parses() {
