@@ -114,6 +114,17 @@ cd bindings/wasm
 node --test           # runs the tests against pkg/, including the conformance corpus
 ```
 
+### Small or fast
+
+The published package is built for speed. `NAIAD_WASM_OPTIMIZE=size ./build.sh` builds a smaller
+one that writes the same SVG. `naiad_bg.wasm` with every diagram type (Rust 1.101, wasm-opt 130),
+and the time per diagram of the conformance corpus in Node 22:
+
+| build | size | gzip | brotli | time |
+| --- | ---: | ---: | ---: | ---: |
+| `speed` (default) | 9.4 MiB | 3.4 MiB | 2.4 MiB | about 0.09 ms |
+| `size` | 5.6 MiB | 2.3 MiB | 1.7 MiB | about 0.17 ms |
+
 ## License
 
 MIT. naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, used under the
