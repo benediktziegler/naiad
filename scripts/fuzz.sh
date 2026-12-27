@@ -70,7 +70,9 @@ seed() {
       done
     done
   elif [[ "$target" == render || "$target" == image ]]; then
-    for case in conformance/corpus/*/*.mmd conformance/experimental/cases/*/*.mmd; do
+    # `conformance/own` has the layouts only naiad has.
+    for case in conformance/corpus/*/*.mmd conformance/experimental/cases/*/*.mmd \
+      conformance/own/*.mmd; do
       cp "$case" "$dir/$(basename "$(dirname "$case")")-$(basename "$case")"
     done
     # Configured cases carry their options: `<options JSON>\0<source>`.

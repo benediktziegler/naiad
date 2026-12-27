@@ -1,0 +1,23 @@
+---
+naiad:
+  layout: pinned
+---
+flowchart LR
+  subgraph api [API layer]
+    a1[Gateway] --> a2[Users]
+    a1 --> a3[Orders]
+    a3 --> a3
+  end
+  subgraph data [Storage]
+    subgraph hot [Hot]
+      d1[(Cache)]
+    end
+    d2[(Database)]
+  end
+  a2 --> d1
+  a3 --> d2
+  api --> data
+  user([User]) --> a1
+  a1@{ x: 0, y: 0 }
+  a3@{ x: 200, y: 100 }
+  d2@{ x: -80, y: 160 }

@@ -22,6 +22,9 @@ pub struct FrontMatter {
     /// `config:`, when it is a mapping, with a truthy `displayMode:` moved into
     /// `gantt.displayMode` as v12 moved it.
     pub config: Option<YamlMap>,
+    /// `naiad:`, beside `config`: what only naiad draws. Mermaid ignores the key, so it changes
+    /// nothing there, unlike a value of Mermaid's own keys that Mermaid does not know.
+    pub naiad: Option<YamlValue>,
 }
 
 /// A `%%{name: args}%%` directive.
@@ -276,6 +279,7 @@ fn interpret(
         yaml_range,
         title: None,
         config: None,
+        naiad: None,
     };
     let map = match &yaml.value {
         YamlValue::Null => return fm,
@@ -293,6 +297,7 @@ fn interpret(
     if let Some(title) = get(map, "title").filter(|t| t.truthy()) {
         fm.title = Some(js_string(title));
     }
+    fm.naiad = get(map, "naiad").cloned();
     match get(map, "config") {
         None | Some(YamlValue::Null) => {}
         Some(YamlValue::Map(config)) => fm.config = Some(config.clone()),

@@ -31,6 +31,50 @@ const GRAPH_DIAGRAMS: [(&str, OwnEngine); 11] = [
     ("architecture", Some(("compass", &[]))),
 ];
 
+/// The diagrams that draw with naiad's own `pinned` layout: their nodes take `@{ x, y }`.
+/// Swimlanes would lose their lanes.
+const PINNED_DIAGRAMS: [&str; 2] = ["flowchart", "agentflow"];
+
+/// Whether the front matter asks for naiad's own `pinned` layout for the diagram `id`
+/// (`naiad: { layout: pinned }`), or the warning for a `naiad` block that asks for something
+/// else. It is not a value of `config.layout`: Mermaid reads that key, and an unknown name there
+/// changes what it draws.
+fn asks_for_pins(pre: &Preprocessed, id: &str) -> Result<bool, Diagnostic> {
+    use naiad_core::yaml::{YamlValue, get};
+    let Some(front) = &pre.front_matter else {
+        return Ok(false);
+    };
+    let warning = |code, message: String| Err(Diagnostic::warning(code, message, front.range));
+    let layout = match &front.naiad {
+        None | Some(YamlValue::Null) => return Ok(false),
+        Some(YamlValue::Map(own)) => get(own, "layout"),
+        Some(_) => {
+            return warning(
+                "NAIAD_BLOCK",
+                "The front matter `naiad` should be a mapping such as `layout: pinned`; it was ignored.".into(),
+            );
+        }
+    };
+    match layout {
+        None | Some(YamlValue::Null) => Ok(false),
+        Some(YamlValue::String(name)) if name == "pinned" => {
+            if PINNED_DIAGRAMS.contains(&id) {
+                return Ok(true);
+            }
+            warning(
+                "NAIAD_LAYOUT",
+                format!(
+                    "The pinned layout draws flowcharts and agentflows, not {id} diagrams; it was ignored."
+                ),
+            )
+        }
+        Some(_) => warning(
+            "NAIAD_LAYOUT",
+            "The front matter `naiad.layout` can only be `pinned`; it was ignored.".into(),
+        ),
+    }
+}
+
 /// What [`resolve`] found.
 pub(crate) struct Resolved {
     /// The options with the source's config merged in, or `None` when the source has none.
@@ -48,6 +92,8 @@ pub(crate) struct Resolved {
     /// The layout asked for, else the diagram's own default (`tree` for mindmaps, else
     /// `layered`).
     pub layout: String,
+    /// Whether the source asks for naiad's own `pinned` layout, in place of `layout`.
+    pub pinned: bool,
     /// Whether the diagram is laid out by a graph layout engine (reads `layout`).
     pub graph: bool,
 }
@@ -226,12 +272,17 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
         .get("layout")
         .and_then(Value::as_str)
         .unwrap_or("layered");
+    let pinned = asks_for_pins(pre, id).unwrap_or_else(|warning| {
+        warnings.push(warning);
+        false
+    });
     Resolved {
         options,
         theme,
         markdown,
         warnings,
         layout_warnings: match own {
+            Some(_) if pinned => Vec::new(),
             Some(own) => layout_warning(layout, own)
                 .into_iter()
                 .chain(lanes_not_drawn(layout, id))
@@ -239,6 +290,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
             None => Vec::new(),
         },
         layout: layout.to_owned(),
+        pinned,
         graph: own.is_some(),
     }
 }

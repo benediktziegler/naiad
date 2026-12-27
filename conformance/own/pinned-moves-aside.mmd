@@ -1,0 +1,10 @@
+---
+naiad:
+  layout: pinned
+---
+flowchart TB
+  A --> B & C & D
+  B & C & D --> E
+  E --> A
+  E --> E
+  C@{ x: 0, y: 0 }

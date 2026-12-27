@@ -1,0 +1,14 @@
+---
+naiad:
+  layout: pinned
+---
+flowchart TB
+  subgraph S [Service]
+    a[In] e1@--> b[Out]
+    a@{ x: 0, y: 0 }
+    b@{ x: 300, y: 0 }
+  end
+  b e2@--> c[Queue]
+  c@{ x: 600, y: 200 }
+  e1@{ from: bottom, to: bottom, via: [[200, 100]] }
+  e2@{ from: right, to: top }

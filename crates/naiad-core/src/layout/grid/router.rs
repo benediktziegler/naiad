@@ -23,7 +23,9 @@ use super::scene::{PlacedBoxes, Rect, Scene, build_scene, sort_numbers};
 use super::search::{Found, Query, Workspace, search};
 use crate::jsnum::{cmp, max, min, sort_by};
 use crate::layout::swimlane::phases::utf16_cmp;
-use crate::layout::{LayoutEdge, LayoutError, LayoutGraph, Point, RoutePoint, Side, Size};
+use crate::layout::{
+    EdgeSides, LayoutEdge, LayoutError, LayoutGraph, Point, RoutePoint, Side, Size,
+};
 use crate::{Diagnostic, Range};
 
 /// What bounds the router's work.
@@ -58,6 +60,16 @@ const FINE: usize = 50_000;
 /// How far beside a box's row or column a route of a large diagram may turn.
 const BAND: f64 = 64.0;
 
+/// Who placed the boxes.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Placing<'a> {
+    /// The grid, which leaves room for routes: without one, the layout fails.
+    Grid,
+    /// The author (naiad's `pinned` layout): an edge without a route is drawn straight. With the
+    /// points each edge is to run through, by edge index.
+    Pinned(&'a [Vec<Point>]),
+}
+
 /// An edge as routed, and where its labels are.
 #[derive(Debug, Clone)]
 pub(super) struct Routed {
@@ -87,6 +99,9 @@ struct Plan {
     t: usize,
     lane: f64,
     path: Vec<u32>,
+    /// The sides and the points the author gave the route (`pinned` only).
+    sides: EdgeSides,
+    via: Vec<Point>,
 }
 
 impl Plan {
@@ -105,7 +120,8 @@ struct Withdrawn {
 /// One graph's routing.
 pub(super) struct Routing<'a> {
     graph: &'a LayoutGraph,
-    scene: Scene<'a>,
+    pub pinned: bool,
+    pub scene: Scene<'a>,
     /// By edge index.
     plans: Vec<Plan>,
     /// The edges that are not self-loops, in the order they are routed.
@@ -116,6 +132,8 @@ pub(super) struct Routing<'a> {
     loops: HashMap<(usize, Side), usize>,
     /// The edges the budget left with a direct route.
     direct: Vec<usize>,
+    /// The edges whose sides or points no route could keep to.
+    astray: Vec<usize>,
     /// Where each self-loop was made to carry its label, by edge index.
     pub loop_labels: Vec<Option<Point>>,
     /// By edge index.
@@ -166,6 +184,8 @@ fn plans_of(graph: &LayoutGraph, scene: &Scene<'_>) -> Vec<Plan> {
             t: scene.at[e.target.as_str()],
             lane: 0.0,
             path: Vec::new(),
+            sides: EdgeSides::default(),
+            via: Vec::new(),
         })
         .collect();
     let mut bundles: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
@@ -334,16 +354,28 @@ impl<'a> Routing<'a> {
         placed: &PlacedBoxes,
         depth: &[usize],
         limits: Limits,
+        placing: Placing<'_>,
     ) -> Self {
         let scene = build_scene(graph, placed, depth);
-        let plans = plans_of(graph, &scene);
+        let mut plans = plans_of(graph, &scene);
+        if let Placing::Pinned(vias) = placing {
+            for ((p, e), via) in plans.iter_mut().zip(&graph.edges).zip(vias) {
+                p.sides = e.sides;
+                p.via.clone_from(via);
+            }
+        }
+        let through: Vec<Point> = plans.iter().flat_map(|p| p.via.iter().copied()).collect();
         let order = ordered(graph, &scene, &plans);
         let lattice = (!order.is_empty())
             .then(|| {
                 // Every line where the lattice stays small; else the coarse lines.
                 let demands = demands_of(&scene, &plans);
                 let build = |coarse, most| {
-                    build_lattice(&scene, &lattice_lines(&scene, &demands, coarse), most)
+                    build_lattice(
+                        &scene,
+                        &lattice_lines(&scene, &demands, &through, coarse),
+                        most,
+                    )
                 };
                 build(false, FINE.min(limits.vertices)).or_else(|| build(true, limits.vertices))
             })
@@ -354,11 +386,13 @@ impl<'a> Routing<'a> {
             });
         Routing {
             graph,
+            pinned: matches!(placing, Placing::Pinned(_)),
             order,
             limits,
             taken: vec![Vec::new(); scene.boxes.len()],
             loops: HashMap::new(),
             direct: Vec::new(),
+            astray: Vec::new(),
             loop_labels: vec![None; plans.len()],
             edges: vec![None; plans.len()],
             lattice,
@@ -460,8 +494,123 @@ impl<'a> Routing<'a> {
         Ok(())
     }
 
+    /// The layout's name.
+    pub fn name(&self) -> &'static str {
+        if self.pinned { "pinned" } else { "grid" }
+    }
+
+    /// Whether the author gave points for the route of edge `k`.
+    pub fn has_via(&self, k: usize) -> bool {
+        !self.plans[k].via.is_empty()
+    }
+
+    /// The groups around the point `p`.
+    fn groups_at(&self, p: Point) -> impl Iterator<Item = usize> + '_ {
+        (0..self.scene.titles.len()).filter(move |&g| {
+            let r = self.scene.boxes[g].rect;
+            p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1
+        })
+    }
+
+    /// Routes edge `k` by the sides and through the points its author gave: a search for each
+    /// stretch between two of them. `false` when there is no such route.
+    fn route_controlled(&mut self, k: usize) -> bool {
+        let Some((mut l, mut ws)) = self.lattice.take() else {
+            return false;
+        };
+        let p = &self.plans[k];
+        let ends = (self.end(k, true), self.end(k, false));
+        let mut from = ends.0.ports(&l, true);
+        if let Some(side) = p.sides.source {
+            from.retain(|port| ends.0.side_of(port.dir, true) == side);
+        }
+        let mut last = ends.1.ports(&l, false);
+        if let Some(side) = p.sides.target {
+            last.retain(|port| ends.1.side_of(port.dir, false) == side);
+        }
+        let mut open: Vec<usize> = self
+            .scene
+            .around(p.s)
+            .chain(self.scene.around(p.t))
+            .collect();
+        open.extend(p.via.iter().flat_map(|&v| self.groups_at(v)));
+        let mut limits = self.limits;
+        let mut legs: Vec<Vec<u32>> = Vec::new();
+        let mut whole = true;
+        for stop in p.via.iter().map(Some).chain([None]) {
+            // At a point of the author's a route arrives and leaves in any direction but back.
+            let at = stop.map(|v| l.crossing_at(*v));
+            let to = match at {
+                None => std::mem::take(&mut last),
+                Some(None) => Vec::new(),
+                Some(Some(v)) => l.ports_at(v, |dir| dir ^ 2),
+            };
+            let q = Query {
+                from: &from,
+                to: &to,
+                goal: stop.map_or(ends.1.rect, |v| Rect {
+                    x0: v.x,
+                    y0: v.y,
+                    x1: v.x,
+                    y1: v.y,
+                }),
+                inside: stop.is_none() && (ends.1.inside || !p.via.is_empty()),
+                own: k as u32 + 1,
+                open: &open,
+                turns: None,
+            };
+            let Found::Route(leg) = search(&l, &mut ws, &q, &mut limits) else {
+                whole = false;
+                break;
+            };
+            if leg.len() < 2 {
+                whole = false;
+                break;
+            }
+            let came = heading(&l, leg[leg.len() - 2], leg[leg.len() - 1]);
+            if let Some(Some(v)) = at {
+                from = l.ports_at(v, |dir| dir);
+                from.retain(|port| port.dir != came ^ 2);
+            }
+            // The next stretch pays to run back along this one.
+            l.mark(&leg, true);
+            legs.push(leg);
+        }
+        for leg in &legs {
+            l.mark(leg, false);
+        }
+        let found = whole.then(|| {
+            let mut path: Vec<u32> = Vec::new();
+            for leg in legs {
+                path.extend(&leg[usize::from(!path.is_empty())..]);
+            }
+            let end = path.len() - 1;
+            let sides = (
+                ends.0.side_of(heading(&l, path[0], path[1]), true),
+                ends.1.side_of(heading(&l, path[end - 1], path[end]), false),
+            );
+            (path, sides)
+        });
+        self.limits = limits;
+        self.lattice = Some((l, ws));
+        let Some((path, sides)) = found else {
+            return false;
+        };
+        self.commit(k, path, sides);
+        true
+    }
+
     /// Routes edge `k`: `false` when the search did not find a route within its budget.
     fn route_plan(&mut self, k: usize) -> Result<bool, LayoutError> {
+        let p = &self.plans[k];
+        if !p.via.is_empty() || p.sides != EdgeSides::default() {
+            if self.route_controlled(k) {
+                return Ok(true);
+            }
+            if !self.astray.contains(&k) {
+                self.astray.push(k);
+            }
+        }
         let Some((l, mut ws)) = self.lattice.take() else {
             return Ok(false);
         };
@@ -508,7 +657,7 @@ impl<'a> Routing<'a> {
                 );
                 Ok(Some((path, sides)))
             }
-            Found::None => Err(not_found(
+            Found::None if !self.pinned => Err(not_found(
                 &self.graph.edges[k],
                 "other boxes shut one of its ends in on every side",
             )),
@@ -673,15 +822,28 @@ impl<'a> Routing<'a> {
             .map(|(b, _)| b.rect)
             .collect();
         let edge = &self.graph.edges[k];
-        let Some((side, shape, labelled)) = self
-            .loop_tries(i, edge.label, &walls)
-            .into_iter()
-            .find(|(_, l, _)| {
+        let mut tries = self.loop_tries(i, edge.label, &walls);
+        let p = &self.plans[k];
+        let given = [p.sides.source, p.sides.target];
+        if given.iter().any(Option::is_some) || !p.via.is_empty() {
+            // A loop leaves and reaches one side.
+            let keeps = |side: Side| given.iter().flatten().all(|&s| s == side);
+            if p.via.is_empty() && tries.iter().any(|t| keeps(t.0)) {
+                tries.retain(|t| keeps(t.0));
+            } else {
+                self.astray.push(k);
+            }
+        }
+        let clear = tries
+            .iter()
+            .position(|(_, l, _)| {
                 !walls
                     .iter()
                     .any(|&w| l.bounds.iter().any(|&b| overlap(w, b)))
             })
-        else {
+            // Boxes the author put close leave no clear loop: the best one all the same.
+            .or(self.pinned.then_some(0));
+        let Some((side, shape, labelled)) = clear.and_then(|at| tries.into_iter().nth(at)) else {
             return Err(not_found(edge, "no side of the box has room for the loop"));
         };
         *self.loops.entry((i, side)).or_insert(0) += 1;
@@ -711,6 +873,21 @@ impl<'a> Routing<'a> {
         for k in loops {
             self.route_loop(k)?;
         }
+        self.astray.sort_unstable();
+        if let Some(&first) = self.astray.first() {
+            let more = match self.astray.len() - 1 {
+                0 => String::new(),
+                n => format!(" and {n} more"),
+            };
+            warnings.push(Diagnostic::warning(
+                "PINNED_PATH_IGNORED",
+                format!(
+                    "The pinned layout found no way to draw edge \"{}\"{more} by its from, to and via, and ignores them.",
+                    self.graph.edges[first].id
+                ),
+                Range::default(),
+            ));
+        }
         if let Some(&first) = self.direct.first() {
             let more = self.direct.len() - 1;
             let more = if more > 0 {
@@ -718,10 +895,16 @@ impl<'a> Routing<'a> {
             } else {
                 String::new()
             };
+            let (code, why) = if self.pinned {
+                ("PINNED_ROUTE_DIRECT", "found no clear route")
+            } else {
+                ("GRID_ROUTE_BUDGET_EXHAUSTED", "spent its routing budget")
+            };
             warnings.push(Diagnostic::warning(
-                "GRID_ROUTE_BUDGET_EXHAUSTED",
+                code,
                 format!(
-                    "The grid layout spent its routing budget: edge \"{}\"{more} is drawn straight between its boxes and may cross other boxes.",
+                    "The {} layout {why}: edge \"{}\"{more} is drawn straight between its boxes and may cross other boxes.",
+                    self.name(),
                     self.graph.edges[first].id
                 ),
                 Range::default(),
