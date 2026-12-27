@@ -10,6 +10,7 @@
 #   ./build.sh --release --no-opt   # release build without wasm-opt (no binaryen download)
 #   ./build.sh --dev           # debug build, faster
 #   NAIAD_WASM_FEATURES=raster ./build.sh   # with more cargo features (here PNG and JPEG output)
+#   NAIAD_WASM_OPTIMIZE=size ./build.sh     # smaller and slower code (default: speed)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -18,6 +19,12 @@ if [[ ${#args[@]} -eq 0 ]]; then args=(--release); fi
 
 cargo_args=()
 if [[ -n "${NAIAD_WASM_FEATURES:-}" ]]; then cargo_args=(-- --features "$NAIAD_WASM_FEATURES"); fi
+
+case "${NAIAD_WASM_OPTIMIZE:-speed}" in
+  speed) ;; # the workspace's release profile, opt-level 3
+  size) export CARGO_PROFILE_RELEASE_OPT_LEVEL=z ;;
+  *) echo "NAIAD_WASM_OPTIMIZE must be speed or size, not $NAIAD_WASM_OPTIMIZE" >&2; exit 2 ;;
+esac
 
 rm -rf pkg
 wasm-pack build "${args[@]}" --target web --out-dir pkg/web --out-name naiad --no-pack "${cargo_args[@]}"
